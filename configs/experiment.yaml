@@ -1,0 +1,46 @@
+# Global experimental protocol configuration
+project_name: "COGS 118A Final Project - Empirical Supervised Learning Benchmark"
+
+# Outer train/test split proportions (20/80, 50/50, 80/20 required by syllabus)
+train_partitions:
+  - 0.20
+  - 0.50
+  - 0.80
+
+# 3 independent stratified random trials per partition
+trial_seeds:
+  - 42
+  - 100
+  - 2026
+
+# Inner cross-validation settings on each training partition
+cross_validation:
+  n_splits: 5
+  stratified: true
+  shuffle: true
+  refit_metric: "accuracy"
+  scoring:
+    - "accuracy"
+    - "f1"
+    - "roc_auc"
+  return_train_score: true
+
+# Active classifiers & datasets to run (keys refer to hyperparameters.yaml and datasets.yaml)
+active_classifiers:
+  - "random_forest"
+  - "xgboost"
+  - "svm_rbf"
+  - "mlp"
+  - "knn"
+  - "logistic_regression"
+
+active_datasets:
+  - "adult"
+  - "magic_gamma"
+  - "spambase"
+  - "madelon"
+
+# Overfitting sanity-check settings (verifies training capacity before full grid run)
+sanity_check:
+  sample_size: 1500
+  min_train_accuracy: 0.90

@@ -1,0 +1,14 @@
+[project]
+name = "cogs118a-final-project"
+version = "0.1.0"
+description = "Empirical comparison of supervised binary classifiers across UCI benchmarks (UCSD COGS 118A)"
+readme = "README.md"
+requires-python = ">=3.12"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"

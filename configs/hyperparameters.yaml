@@ -1,0 +1,94 @@
+# Declarative hyperparameter search grids for distinct classifier families.
+# Note: Pipeline step prefix "clf__" is added automatically by src/models.py.
+
+classifiers:
+  random_forest:
+    display_name: "Random Forest"
+    enabled: true
+    fixed_params:
+      class_weight: null
+    param_grid:
+      n_estimators: [100, 300, 500]
+      max_features: ["sqrt", "log2", 0.3, 0.5]
+      min_samples_leaf: [1, 2, 5]
+    sanity_overfit_params:
+      n_estimators: 200
+      max_depth: null
+      min_samples_leaf: 1
+
+  xgboost:
+    display_name: "XGBoost (Boosted Trees)"
+    enabled: true
+    fixed_params:
+      eval_metric: "logloss"
+      tree_method: "hist"
+    param_grid:
+      n_estimators: [100, 300, 500]
+      max_depth: [2, 4, 6, 8]
+      learning_rate: [0.01, 0.05, 0.1, 0.3]
+      subsample: [0.8, 1.0]
+    sanity_overfit_params:
+      n_estimators: 300
+      max_depth: 12
+      learning_rate: 0.3
+
+  svm_rbf:
+    display_name: "SVM (RBF Kernel)"
+    enabled: true
+    fixed_params:
+      kernel: "rbf"
+      probability: false
+      cache_size: 1000
+    param_grid:
+      C: [0.01, 0.1, 1.0, 10.0, 100.0]
+      gamma: ["scale", 0.0001, 0.001, 0.01, 0.1, 1.0]
+    sanity_overfit_params:
+      C: 100.0
+      gamma: 1.0
+
+  mlp:
+    display_name: "MLP (Neural Network)"
+    enabled: true
+    fixed_params:
+      activation: "relu"
+      solver: "adam"
+      max_iter: 400
+      early_stopping: false
+    param_grid:
+      # Syllabus explicitly recommends testing up to 3 layers and wider hidden units
+      hidden_layer_sizes:
+        - [64]
+        - [128, 64]
+        - [128, 64, 32]
+        - [256, 128, 64]
+      alpha: [0.00001, 0.0001, 0.001, 0.01, 0.1]
+      learning_rate_init: [0.001, 0.0003]
+    sanity_overfit_params:
+      hidden_layer_sizes: [256, 128, 64]
+      alpha: 0.0
+      max_iter: 600
+
+  knn:
+    display_name: "K-Nearest Neighbors"
+    enabled: true
+    fixed_params: {}
+    param_grid:
+      n_neighbors: [1, 3, 5, 9, 15, 31, 61]
+      weights: ["uniform", "distance"]
+      p: [1, 2]
+    sanity_overfit_params:
+      n_neighbors: 1
+      weights: "uniform"
+
+  logistic_regression:
+    display_name: "Logistic Regression"
+    enabled: true
+    fixed_params:
+      solver: "saga"
+      max_iter: 1500
+    param_grid:
+      C: [0.0001, 0.001, 0.01, 0.1, 1.0, 10.0, 100.0]
+      penalty: ["l1", "l2"]
+    sanity_overfit_params:
+      C: 100.0
+      penalty: "l2"

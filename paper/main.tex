@@ -1,0 +1,107 @@
+\documentclass{article}
+
+% ============================================================================
+% NeurIPS 2023 Style Configuration
+% - Default \usepackage{neurips_2023}: line numbers + anonymous author block
+%   (matches the line-numbered look in Project_Sample_Report.pdf)
+% - \usepackage[preprint]{neurips_2023}: shows author name, removes line numbers
+% - \usepackage[final]{neurips_2023}: camera-ready header + shows author name
+% ============================================================================
+\usepackage[preprint]{neurips_2023}
+
+% Core typography and encoding packages (NeurIPS 2023 defaults)
+\usepackage[utf8]{inputenc} % allow utf-8 input
+\usepackage[T1]{fontenc}    % use 8-bit T1 fonts
+\usepackage{hyperref}       % hyperlinks
+\usepackage{url}            % simple URL typesetting
+\usepackage{booktabs}       % professional-quality tables
+\usepackage{amsfonts}       % blackboard math symbols
+\usepackage{nicefrac}       % compact symbols for 1/2, etc.
+\usepackage{microtype}      % microtypography
+\usepackage{xcolor}         % colors
+
+% Additional math, figure, table, and algorithm packages
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{subcaption}
+\usepackage{multirow}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage[capitalize,noabbrev]{cleveref}
+
+\graphicspath{{figures/}{../results/figures/}}
+
+\title{An Empirical Comparison of Supervised Binary Classifiers Across UCI Benchmarks}
+
+\author{%
+  James Wang \\
+  Department of Cognitive Science \\
+  University of California, San Diego \\
+  COGS 118A: Fall 2026 Final Project \\
+  \texttt{ziw124@ucsd.edu} \\
+}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+% Write a concise summary (~150-200 words) covering problem motivation,
+% classifiers and UCI datasets evaluated, multi-partition CV protocol, and key findings.
+\end{abstract}
+
+\section{Introduction}
+\label{sec:introduction}
+
+\section{Data and Problem Formulation}
+\label{sec:data}
+
+\subsection{Datasets and Binary Label Mapping}
+\label{subsec:datasets}
+
+\subsection{Preprocessing and Evaluation Metrics}
+\label{subsec:preprocessing}
+
+\section{Methodology}
+\label{sec:methodology}
+
+\subsection{Learning Algorithms and Hyperparameter Grids}
+\label{subsec:algorithms}
+
+\subsection{Multi-Partition Stratified Cross-Validation Protocol}
+\label{subsec:protocol}
+
+\section{Experimental Results}
+\label{sec:results}
+
+\subsection{Overfitting Sanity Checks}
+\label{subsec:sanity}
+
+\subsection{Cross-Classifier Comparison and Rankings}
+\label{subsec:rankings}
+
+\subsection{Partition Scaling Analysis (20/80, 50/50, 80/20)}
+\label{subsec:partitions}
+
+\subsection{Hyperparameter Sensitivity Curves}
+\label{subsec:sensitivity}
+
+\section{Discussion and Conclusion}
+\label{sec:conclusion}
+
+\section{Bonus Points}
+\label{sec:bonus}
+
+\section{AI Assistance Disclosure}
+\label{sec:ai_disclosure}
+
+\bibliographystyle{unsrtnat}
+\bibliography{references}
+
+\newpage
+\appendix
+
+\section{Appendix: Extended Cross-Validation Tables and Learned Hyperparameters}
+\label{sec:appendix}
+
+\end{document}

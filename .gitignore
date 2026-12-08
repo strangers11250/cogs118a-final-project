@@ -1,0 +1,33 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+
+# Virtual environments & local env
+.venv/
+venv/
+.env
+
+# Windows WSL Zone.Identifier files
+*:Zone.Identifier
+
+# Cached raw/processed datasets (re-downloadable via scripts/links)
+data/raw/*
+!data/raw/.gitkeep
+data/processed/*
+!data/processed/.gitkeep
+
+# LaTeX build artifacts (keep source .tex, .sty, .bib, and figures)
+paper/build/
+paper/*.aux
+paper/*.bbl
+paper/*.blg
+paper/*.fdb_latexmk
+paper/*.fls
+paper/*.log
+paper/*.out
+paper/*.synctex.gz
+paper/*.toc
