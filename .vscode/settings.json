@@ -1,5 +1,5 @@
 {
-  // ==================== Python & Testing (WSL .venv) ====================
+  // ==================== Python & Testing (.venv) ====================
   "python.defaultInterpreterPath": "${workspaceFolder}/.venv/bin/python",
   "python.terminal.activateEnvironment": true,
   "python.testing.pytestEnabled": true,
@@ -7,7 +7,7 @@
   "python.testing.pytestArgs": ["tests"],
   "jupyter.kernels.filter": [],
 
-  // ==================== LaTeX Workshop (WSL TinyTeX) ====================
+  // ==================== LaTeX Workshop ====================
   "latex-workshop.latex.autoBuild.run": "onSave",
   "latex-workshop.latex.outDir": "%DIR%/build",
   "latex-workshop.view.pdf.viewer": "tab",
@@ -19,7 +19,7 @@
   "latex-workshop.latex.tools": [
     {
       "name": "latexmk",
-      "command": "/home/princejay139/.local/bin/latexmk",
+      "command": "latexmk",
       "args": [
         "-synctex=1",
         "-interaction=nonstopmode",
@@ -27,34 +27,25 @@
         "-pdf",
         "-outdir=%OUTDIR%",
         "%DOC%"
-      ],
-      "env": {
-        "PATH": "/home/princejay139/.local/bin:/home/princejay139/.TinyTeX/bin/x86_64-linux:/usr/local/bin:/usr/bin:/bin"
-      }
+      ]
     },
     {
       "name": "pdflatex",
-      "command": "/home/princejay139/.local/bin/pdflatex",
+      "command": "pdflatex",
       "args": [
         "-synctex=1",
         "-interaction=nonstopmode",
         "-file-line-error",
         "-output-directory=%OUTDIR%",
         "%DOC%"
-      ],
-      "env": {
-        "PATH": "/home/princejay139/.local/bin:/home/princejay139/.TinyTeX/bin/x86_64-linux:/usr/local/bin:/usr/bin:/bin"
-      }
+      ]
     },
     {
       "name": "bibtex",
-      "command": "/home/princejay139/.local/bin/bibtex",
+      "command": "bibtex",
       "args": [
         "%OUTDIR%/%DOCFILE%"
-      ],
-      "env": {
-        "PATH": "/home/princejay139/.local/bin:/home/princejay139/.TinyTeX/bin/x86_64-linux:/usr/local/bin:/usr/bin:/bin"
-      }
+      ]
     }
   ],
 

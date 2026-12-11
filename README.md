@@ -1,51 +1,48 @@
-# COGS 118A Final Project — Empirical Supervised Learning Benchmark
+# Empirical Supervised Learning Benchmark (COGS 118A)
 
-Development-ready codebase and **NeurIPS 2023** LaTeX paper repository for **UCSD COGS 118A (Fall 2026)**, replicating and extending the empirical supervised learning benchmark of Caruana & Niculescu-Mizil (ICML 2006) and Caruana et al. (ICML 2008).
+Empirical evaluation of supervised binary classification algorithms across UCI Machine Learning Repository benchmarks, following and extending Caruana & Niculescu-Mizil (ICML 2006) and Caruana et al. (ICML 2008).
 
-## Quick Start
+## Repository Guide
 
-### 1. Open in VS Code from Windows (WSL Mode)
-From WSL terminal:
+| Location | Contents |
+| :--- | :--- |
+| [`paper/`](paper/) | **Paper (NeurIPS 2023 LaTeX):** [`paper/main.tex`](paper/main.tex), [`paper/references.bib`](paper/references.bib), style file, and [`paper/figures/`](paper/figures/) |
+| [`src/`](src/) | **Implementation:** data loader, leak-free preprocessing pipelines, classifier factories, sanity checks, nested CV runner, and plotting |
+| [`configs/`](configs/) | **Configurations:** [`experiment.yaml`](configs/experiment.yaml) (splits/seeds/CV), [`hyperparameters.yaml`](configs/hyperparameters.yaml) (search grids), and [`datasets.yaml`](configs/datasets.yaml) |
+| [`docs/`](docs/) | **Documentation:** [`datasets.md`](docs/datasets.md) (UCI dataset links & binarization rules) and [`vscode_latex_guide.md`](docs/vscode_latex_guide.md) |
+| [`results/`](results/) | **Outputs:** cross-validation logs, summary tables, and generated figures |
+| [`tests/`](tests/) | **Tests:** configuration and pipeline verification suite (`pytest`) |
+
+## Setup
+
+### 1. Python Environment
+Requires Python 3.12+. From the repository root:
+
 ```bash
-cd /home/princejay139/local/cogs118a-final-project
-code .
-```
-See [`docs/vscode_latex_guide.md`](docs/vscode_latex_guide.md) for full details on live PDF preview, auto-build on save, and SyncTeX jumping with **LaTeX Workshop**.
-
-### 2. Activate Python Environment & Run Tests
-```bash
+python3 -m venv .venv
 source .venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env
+```
+*(With [`uv`](https://docs.astral.sh/uv/): `uv venv .venv && uv pip install -r requirements.txt`.)*
+
+Verify setup and run the pipeline entrypoint:
+
+```bash
 pytest
+python -m src.sanity_check
 python -m src.run_experiments
 ```
 
-### 3. Compile NeurIPS 2023 Paper via CLI
+### 2. Paper (LaTeX) Setup & Build
+Requires a TeX Live / TinyTeX distribution providing `latexmk`, `pdflatex`, `bibtex`, and `texcount`.
+
+Build `paper/build/main.pdf` from the command line:
+
 ```bash
 cd paper
-~/.local/bin/latexmk -pdf -synctex=1 -interaction=nonstopmode -outdir=build main.tex
-~/.local/bin/texcount -inc -nobib main.tex
+latexmk -pdf -synctex=1 -interaction=nonstopmode -outdir=build main.tex
+texcount -inc -nobib main.tex
 ```
 
-## Project Layout
-
-```text
-cogs118a-final-project/
-├── .env.example              # Template for local runtime env vars (N_JOBS, paths)
-├── .vscode/                  # Preconfigured Python (.venv) & LaTeX Workshop settings for WSL
-├── configs/
-│   ├── experiment.yaml       # Partitions (20/80, 50/50, 80/20), 3 trial seeds, 5-fold CV settings
-│   ├── hyperparameters.yaml  # Declarative hyperparameter search grids per classifier family
-│   └── datasets.yaml         # UCI dataset IDs, links, and binary label mappings
-├── data/                     # Local dataset cache (raw/ & processed/, gitignored)
-├── docs/
-│   ├── datasets.md           # Curated list of UCI datasets with direct links & binarization rules
-│   └── vscode_latex_guide.md # Step-by-step Windows VS Code + WSL LaTeX editing guide
-├── paper/
-│   ├── main.tex              # Clean NeurIPS 2023 template (headers & packages only)
-│   ├── neurips_2023.sty      # Official NeurIPS 2023 style file
-│   ├── references.bib        # Pre-populated core benchmark bibliography
-│   └── figures/              # Publication figures referenced by main.tex
-├── results/                  # Experiment CSV logs, LaTeX tables, and generated plots
-├── src/                      # Modular experiment pipeline (config, data_loader, models, CV, plots)
-└── tests/                    # Pytest verification suite
-```
+For live PDF preview, auto-build on save, and SyncTeX navigation in **VS Code** (including Windows + WSL), see [`docs/vscode_latex_guide.md`](docs/vscode_latex_guide.md).
