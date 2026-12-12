@@ -1,15 +1,72 @@
-"""UCI dataset fetcher, local cache manager, and binary label mapper."""
+"""UCI dataset fetcher, local raw cache manager, and dynamic binary label mapper."""
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 from typing import Any
 
 import numpy as np
 import pandas as pd
-from sklearn.datasets import fetch_openml
-from sklearn.model_selection import train_test_split
 from ucimlrepo import fetch_ucirepo
+
+_THRESHOLD_RE = re.compile(r"^(>=|<=|>|<|==)\s*([+-]?\d+(?:\.\d+)?)$")
+
+
+def _extract_target_series(targets: pd.DataFrame | pd.Series, target_column: str | None) -> pd.Series:
+    """Extract a 1D target Series from ucimlrepo targets."""
+    if isinstance(targets, pd.Series):
+        return targets
+    if target_column and target_column in targets.columns:
+        return targets[target_column]
+    return targets.iloc[:, -1]
+
+
+def _binarize_target(series: pd.Series, positive_rule: Any) -> np.ndarray:
+    """Convert raw target Series to a 1D binary {0, 1} numpy array.
+
+    Supports:
+    - Numeric threshold strings like '>15', '>=10', '>=6', '<=5', '==1'
+    - Lists/sets of positive labels like ['>50K', '>50K.']
+    - String/scalar labels like '>50K' (ignores whitespace and trailing periods)
+    """
+    if positive_rule is None:
+        arr = series.to_numpy().ravel().astype(int)
+    elif isinstance(positive_rule, (list, tuple, set)):
+        norm_pos = {str(v).strip().rstrip(".") for v in positive_rule}
+        norm_s = series.astype(str).str.strip().str.rstrip(".")
+        arr = norm_s.isin(norm_pos).to_numpy(dtype=int)
+    else:
+        rule_str = str(positive_rule).strip()
+        match = _THRESHOLD_RE.match(rule_str)
+        num_s = pd.to_numeric(series, errors="coerce")
+        if match and num_s.notna().all():
+            op, val_str = match.groups()
+            threshold = float(val_str)
+            if op == ">":
+                mask = num_s > threshold
+            elif op == ">=":
+                mask = num_s >= threshold
+            elif op == "<":
+                mask = num_s < threshold
+            elif op == "<=":
+                mask = num_s <= threshold
+            else:
+                mask = num_s == threshold
+            arr = mask.to_numpy(dtype=int)
+        else:
+            clean_rule = rule_str.rstrip(".")
+            norm_s = series.astype(str).str.strip().str.rstrip(".")
+            arr = (norm_s == clean_rule).to_numpy(dtype=int)
+
+    unique_classes = np.unique(arr)
+    if len(unique_classes) < 2:
+        sample_vals = series.astype(str).str.strip().unique()[:10].tolist()
+        raise ValueError(
+            f"Binary mapping with positive_class={positive_rule!r} produced a single class "
+            f"{unique_classes.tolist()}. Sample raw target values: {sample_vals}"
+        )
+    return arr
 
 
 def load_binary_dataset(
@@ -18,43 +75,23 @@ def load_binary_dataset(
     data_dir: Path,
     random_state: int = 42,
 ) -> tuple[pd.DataFrame, np.ndarray]:
-    """Fetch a UCI dataset (caching under data/raw) and map labels to binary {0, 1}."""
+    """Fetch a UCI dataset (caching raw table under data/raw) and dynamically binarize labels."""
     raw_dir = data_dir / "raw"
     raw_dir.mkdir(parents=True, exist_ok=True)
-    cache_path = raw_dir / f"{dataset_key}.parquet"
+    target_col = dataset_cfg.get("target_column")
+    raw_cache_path = raw_dir / f"{dataset_key}_raw.parquet"
 
-    if cache_path.exists():
-        df = pd.read_parquet(cache_path)
-        y = df.pop("__binary_target__").to_numpy(dtype=int)
-        X = df
+    if raw_cache_path.exists():
+        cached = pd.read_parquet(raw_cache_path)
+        raw_target = cached.pop("__raw_target__")
+        X = cached
     else:
-        if "openml_name" in dataset_cfg and dataset_key == "madelon":
-            bunch = fetch_openml(name=dataset_cfg["openml_name"], version=1, as_frame=True)
-            X = bunch.data.copy()
-            raw_target = bunch.target.astype(str).str.strip()
-        else:
-            uci_obj = fetch_ucirepo(id=int(dataset_cfg["uci_id"]))
-            X = uci_obj.data.features.copy()
-            targets_df = uci_obj.data.targets
-            target_col = dataset_cfg.get("target_column")
-            if target_col and target_col in targets_df.columns:
-                raw_target = targets_df[target_col]
-            else:
-                raw_target = targets_df.iloc[:, 0]
-            raw_target = raw_target.astype(str).str.strip()
-
-        pos_set = {str(v).strip() for v in dataset_cfg["positive_labels"]}
-        y = raw_target.isin(pos_set).astype(int).to_numpy()
-
+        uci_obj = fetch_ucirepo(id=int(dataset_cfg["uci_id"]))
+        X = uci_obj.data.features.copy()
+        raw_target = _extract_target_series(uci_obj.data.targets, target_col)
         to_cache = X.copy()
-        to_cache["__binary_target__"] = y
-        to_cache.to_parquet(cache_path, index=False)
+        to_cache["__raw_target__"] = raw_target.to_numpy()
+        to_cache.to_parquet(raw_cache_path, index=False)
 
-    max_sub = dataset_cfg.get("max_subsample")
-    if max_sub and len(X) > int(max_sub):
-        X, _, y, _ = train_test_split(
-            X, y, train_size=int(max_sub), stratify=y, random_state=random_state
-        )
-        X = X.reset_index(drop=True)
-
+    y = _binarize_target(pd.Series(raw_target), dataset_cfg.get("positive_class"))
     return X, y

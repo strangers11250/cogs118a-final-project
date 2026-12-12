@@ -37,7 +37,6 @@ classifiers:
     enabled: true
     fixed_params:
       kernel: "rbf"
-      probability: false
       cache_size: 1000
     param_grid:
       C: [0.01, 0.1, 1.0, 10.0, 100.0]
@@ -52,8 +51,10 @@ classifiers:
     fixed_params:
       activation: "relu"
       solver: "adam"
-      max_iter: 400
-      early_stopping: false
+      batch_size: "auto"
+      max_iter: 200
+      early_stopping: true
+      n_iter_no_change: 15
     param_grid:
       # Syllabus explicitly recommends testing up to 3 layers and wider hidden units
       hidden_layer_sizes:
@@ -66,7 +67,8 @@ classifiers:
     sanity_overfit_params:
       hidden_layer_sizes: [256, 128, 64]
       alpha: 0.0
-      max_iter: 600
+      early_stopping: false
+      max_iter: 400
 
   knn:
     display_name: "K-Nearest Neighbors"
@@ -85,10 +87,11 @@ classifiers:
     enabled: true
     fixed_params:
       solver: "saga"
-      max_iter: 1500
+      max_iter: 3000
+      tol: 0.001
     param_grid:
       C: [0.0001, 0.001, 0.01, 0.1, 1.0, 10.0, 100.0]
-      penalty: ["l1", "l2"]
+      l1_ratio: [0.0, 1.0]
     sanity_overfit_params:
       C: 100.0
-      penalty: "l2"
+      l1_ratio: 0.0

@@ -1,6 +1,8 @@
 # Global experimental protocol configuration
 project_name: "COGS 118A Final Project - Empirical Supervised Learning Benchmark"
 
+testing: true
+
 # Outer train/test split proportions (20/80, 50/50, 80/20 required by syllabus)
 train_partitions:
   - 0.20
@@ -36,11 +38,9 @@ active_classifiers:
 
 active_datasets:
   - "adult"
-  - "magic_gamma"
-  - "spambase"
-  - "madelon"
+  - "student"
+  - "wine_quality"
 
-# Overfitting sanity-check settings (verifies training capacity before full grid run)
-sanity_check:
-  sample_size: 1500
-  min_train_accuracy: 0.90
+
+
+

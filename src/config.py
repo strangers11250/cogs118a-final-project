@@ -48,6 +48,6 @@ def load_all_configs(project_root: Path = PROJECT_ROOT) -> tuple[RuntimeEnv, dic
     """Return (env, experiment_cfg, hyperparams_cfg, datasets_cfg)."""
     env = load_runtime_env(project_root)
     experiment_cfg = load_yaml(env.config_dir / "experiment.yaml")
-    hyperparams_cfg = load_yaml(env.config_dir / "hyperparameters.yaml")
+    hyperparams_cfg = load_yaml(env.config_dir / "hyperparameters.yaml")["classifiers"]
     datasets_cfg = load_yaml(env.config_dir / "datasets.yaml")
     return env, experiment_cfg, hyperparams_cfg, datasets_cfg

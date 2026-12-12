@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from sklearn.calibration import CalibratedClassifierCV
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.linear_model import LogisticRegression
 from sklearn.neighbors import KNeighborsClassifier
@@ -31,13 +32,27 @@ def instantiate_classifier(name: str, fixed_params: dict[str, Any], random_state
     if name == "xgboost":
         return XGBClassifier(random_state=random_state, n_jobs=n_jobs, **params)
     if name == "svm_rbf":
-        return SVC(random_state=random_state, **params)
+        # sklearn >= 1.9 deprecated SVC(probability=...); omit it unless calibrated probabilities are requested
+        want_prob = bool(params.pop("probability", False))
+        params.setdefault("kernel", "rbf")
+        svc = SVC(random_state=random_state, **params)
+        if want_prob:
+            return CalibratedClassifierCV(svc, ensemble=False, cv=3)
+        return svc
     if name == "mlp":
         return MLPClassifier(random_state=random_state, **params)
     if name == "knn":
         return KNeighborsClassifier(n_jobs=n_jobs, **params)
     if name == "logistic_regression":
-        return LogisticRegression(random_state=random_state, n_jobs=n_jobs, **params)
+        # sklearn >= 1.8 deprecated n_jobs and penalty on LogisticRegression (use l1_ratio instead)
+        params.pop("n_jobs", None)
+        if "penalty" in params and "l1_ratio" not in params:
+            pen = params.pop("penalty")
+            if pen == "l1":
+                params["l1_ratio"] = 1.0
+            elif pen == "l2":
+                params["l1_ratio"] = 0.0
+        return LogisticRegression(random_state=random_state, **params)
 
     raise ValueError(f"Unknown classifier key: {name!r}")
 
@@ -58,11 +73,12 @@ def build_pipeline_and_grid(
     )
     pipeline = Pipeline(steps=[("preprocess", preprocessor), ("clf", clf)])
 
+    step_prefix = "clf__estimator__" if isinstance(clf, CalibratedClassifierCV) else "clf__"
     raw_grid: dict[str, list[Any]] = clf_cfg.get("param_grid", {})
     prefixed_grid: dict[str, list[Any]] = {}
     for param_name, values in raw_grid.items():
         if name == "mlp" and param_name == "hidden_layer_sizes":
             values = [_normalize_mlp_layers(v) for v in values]
-        prefixed_grid[f"clf__{param_name}"] = list(values)
+        prefixed_grid[f"{step_prefix}{param_name}"] = list(values)
 
     return pipeline, prefixed_grid

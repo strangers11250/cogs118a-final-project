@@ -1,0 +1,32 @@
+\begin{table}[htbp]
+\centering
+\caption{Mean test classification accuracy ($\pm$ SD across trials) across train/test partitions and UCI datasets. Best classifier per dataset and split is shown in \textbf{bold}.}
+\label{tab:test_accuracy}
+\small
+\begin{tabular}{llccc}
+\toprule
+Split & Classifier & Adult (Census Income) & Student Performance & Wine Quality \\
+\midrule
+20/80 & Random Forest & 0.8273 $\pm$ 0.0144 & 0.8474 $\pm$ 0.0048 & 0.9598 $\pm$ 0.0028 \\
+ & XGBoost (Boosted Trees) & \textbf{0.8320} $\pm$ 0.0103 & 0.8468 $\pm$ 0.0011 & 0.9617 $\pm$ 0.0008 \\
+ & SVM (RBF Kernel) & 0.8310 $\pm$ 0.0095 & 0.8397 $\pm$ 0.0068 & \textbf{0.9620} $\pm$ 0.0000 \\
+ & MLP (Neural Network) & 0.8207 $\pm$ 0.0160 & 0.8423 $\pm$ 0.0067 & \textbf{0.9620} $\pm$ 0.0000 \\
+ & K-Nearest Neighbors & 0.8165 $\pm$ 0.0108 & 0.8410 $\pm$ 0.0157 & 0.9618 $\pm$ 0.0003 \\
+ & Logistic Regression & 0.8310 $\pm$ 0.0069 & \textbf{0.8487} $\pm$ 0.0029 & 0.9595 $\pm$ 0.0043 \\
+\midrule
+50/50 & Random Forest & 0.8443 $\pm$ 0.0115 & \textbf{0.8503} $\pm$ 0.0094 & \textbf{0.9624} $\pm$ 0.0008 \\
+ & XGBoost (Boosted Trees) & \textbf{0.8552} $\pm$ 0.0058 & 0.8441 $\pm$ 0.0116 & 0.9619 $\pm$ 0.0005 \\
+ & SVM (RBF Kernel) & 0.8456 $\pm$ 0.0076 & 0.8379 $\pm$ 0.0116 & 0.9619 $\pm$ 0.0005 \\
+ & MLP (Neural Network) & 0.8357 $\pm$ 0.0149 & 0.8462 $\pm$ 0.0000 & 0.9619 $\pm$ 0.0005 \\
+ & K-Nearest Neighbors & 0.8283 $\pm$ 0.0178 & 0.8451 $\pm$ 0.0018 & 0.9619 $\pm$ 0.0005 \\
+ & Logistic Regression & 0.8459 $\pm$ 0.0114 & 0.8390 $\pm$ 0.0218 & 0.9619 $\pm$ 0.0005 \\
+\midrule
+80/20 & Random Forest & 0.8627 $\pm$ 0.0242 & 0.8256 $\pm$ 0.0424 & \textbf{0.9647} $\pm$ 0.0012 \\
+ & XGBoost (Boosted Trees) & \textbf{0.8700} $\pm$ 0.0144 & \textbf{0.8462} $\pm$ 0.0335 & 0.9613 $\pm$ 0.0012 \\
+ & SVM (RBF Kernel) & 0.8593 $\pm$ 0.0181 & 0.8359 $\pm$ 0.0044 & 0.9620 $\pm$ 0.0000 \\
+ & MLP (Neural Network) & 0.8520 $\pm$ 0.0209 & 0.8359 $\pm$ 0.0235 & 0.9620 $\pm$ 0.0000 \\
+ & K-Nearest Neighbors & 0.8380 $\pm$ 0.0171 & 0.8179 $\pm$ 0.0489 & 0.9627 $\pm$ 0.0012 \\
+ & Logistic Regression & 0.8580 $\pm$ 0.0191 & 0.8436 $\pm$ 0.0178 & 0.9620 $\pm$ 0.0000 \\
+\bottomrule
+\end{tabular}
+\end{table}

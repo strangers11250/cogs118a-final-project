@@ -1,18 +1,276 @@
-"""Entrypoints for overfitting sanity checks, nested CV benchmark runs, and figure generation."""
+"""Main experimental benchmark runner with inner Stratified CV and result file export.
+
+Exports three plotting-ready files under results/:
+  1. results/raw_trials.csv      - Per-trial train/val/test accuracy, F1, ROC-AUC, best_params, runtime
+  2. results/cv_grid_results.csv - Full inner-CV hyperparameter sweep traces (powers 1D curves & 2D heatmaps)
+  3. results/summary_metrics.csv - Trial-averaged (mean +/- std) metrics and per-split classifier rankings
+"""
 
 from __future__ import annotations
 
+import json
+import time
+from typing import Any
+
+import numpy as np
+import pandas as pd
+from sklearn.metrics import accuracy_score, f1_score, roc_auc_score
+from sklearn.model_selection import GridSearchCV, StratifiedKFold, train_test_split
+from threadpoolctl import threadpool_limits
+
 from src.config import load_all_configs
+from src.data_loader import load_binary_dataset
+from src.models import build_pipeline_and_grid
+from src.preprocessing import build_preprocessor
+
+
+def _format_partition_label(train_ratio: float) -> str:
+    train_pct = int(round(train_ratio * 100))
+    return f"{train_pct}/{100 - train_pct}"
+
+
+def _compact_testing_grid(prefixed_grid: dict[str, list[Any]]) -> dict[str, list[Any]]:
+    """Select a fast, rectangular sub-grid (up to 2 params x 3 values) when testing=True."""
+    compact: dict[str, list[Any]] = {}
+    for idx, (key, values) in enumerate(prefixed_grid.items()):
+        if idx < 2 and len(values) > 3:
+            indices = np.linspace(0, len(values) - 1, 3, dtype=int)
+            compact[key] = [values[i] for i in indices]
+        elif idx < 2:
+            compact[key] = list(values)
+        else:
+            compact[key] = [values[0]]
+    return compact
+
+
+def _compute_continuous_scores(estimator: Any, X_eval: pd.DataFrame) -> np.ndarray | None:
+    """Return continuous positive-class scores for ROC-AUC without requiring SVC(probability=True)."""
+    if hasattr(estimator, "predict_proba"):
+        proba = estimator.predict_proba(X_eval)
+        return proba[:, 1] if proba.ndim == 2 and proba.shape[1] > 1 else proba.ravel()
+    if hasattr(estimator, "decision_function"):
+        return np.asarray(estimator.decision_function(X_eval)).ravel()
+    return None
+
+
+def _clean_param_dict(params: dict[str, Any]) -> dict[str, Any]:
+    """Strip Pipeline step prefixes ('clf__', 'clf__estimator__') and convert tuples for JSON."""
+    cleaned: dict[str, Any] = {}
+    for k, v in params.items():
+        short_k = k.replace("clf__estimator__", "").replace("clf__", "")
+        if isinstance(v, tuple):
+            v = list(v)
+        elif isinstance(v, np.generic):
+            v = v.item()
+        cleaned[short_k] = v
+    return cleaned
+
+
+def build_summary_table(raw_df: pd.DataFrame) -> pd.DataFrame:
+    """Aggregate raw trial metrics into mean/std across seeds and compute classifier rankings."""
+    group_cols = [
+        "dataset",
+        "dataset_display",
+        "partition",
+        "partition_label",
+        "classifier",
+        "classifier_display",
+    ]
+    agg_df = (
+        raw_df.groupby(group_cols, as_index=False, sort=False)
+        .agg(
+            n_trials=("seed", "count"),
+            train_acc_mean=("score_train", "mean"),
+            train_acc_std=("score_train", "std"),
+            val_acc_mean=("score_val", "mean"),
+            val_acc_std=("score_val", "std"),
+            test_acc_mean=("score_test", "mean"),
+            test_acc_std=("score_test", "std"),
+            test_f1_mean=("f1_test", "mean"),
+            test_f1_std=("f1_test", "std"),
+            test_roc_auc_mean=("roc_auc_test", "mean"),
+            test_roc_auc_std=("roc_auc_test", "std"),
+            elapsed_sec_mean=("elapsed_sec", "mean"),
+            modal_best_params=("best_params", lambda s: s.mode().iloc[0] if not s.mode().empty else s.iloc[0]),
+        )
+    )
+    std_cols = [c for c in agg_df.columns if c.endswith("_std")]
+    agg_df[std_cols] = agg_df[std_cols].fillna(0.0)
+
+    # Rank classifiers within each (dataset, partition): 1.0 = highest mean test accuracy
+    agg_df["rank_test"] = agg_df.groupby(["dataset", "partition"])["test_acc_mean"].rank(
+        ascending=False, method="average"
+    )
+    return agg_df
 
 
 def main() -> None:
     env, experiment_cfg, hyperparams_cfg, datasets_cfg = load_all_configs()
+    testing_mode = bool(experiment_cfg.get("testing", False))
+    cv_cfg = experiment_cfg.get("cross_validation", {})
+    n_splits = 3 if testing_mode else int(cv_cfg.get("n_splits", 5))
+
+    env.results_dir.mkdir(parents=True, exist_ok=True)
+    raw_trials_path = env.results_dir / "raw_trials.csv"
+    cv_grid_path = env.results_dir / "cv_grid_results.csv"
+    summary_path = env.results_dir / "summary_metrics.csv"
+
     print(f"Loaded project: {experiment_cfg['project_name']}")
+    print(f"Testing mode: {testing_mode} (inner CV folds={n_splits})")
     print(f"Active classifiers ({len(experiment_cfg['active_classifiers'])}): {experiment_cfg['active_classifiers']}")
     print(f"Active datasets ({len(experiment_cfg['active_datasets'])}): {experiment_cfg['active_datasets']}")
     print(f"Partitions: {experiment_cfg['train_partitions']} | Seeds: {experiment_cfg['trial_seeds']}")
-    print(f"Runtime N_JOBS={env.n_jobs} | Results dir: {env.results_dir}")
-    print("Ready for implementation of outer partition loop + inner StratifiedKFold GridSearchCV.")
+    print(f"Runtime N_JOBS={env.n_jobs} | Exporting to: {env.results_dir}")
+
+    trial_rows: list[dict[str, Any]] = []
+    cv_rows: list[dict[str, Any]] = []
+
+    with threadpool_limits(limits=1):
+        for trial_idx, random_seed in enumerate(experiment_cfg["trial_seeds"], start=1):
+            print(f"\n=== Trial {trial_idx}/{len(experiment_cfg['trial_seeds'])} (seed={random_seed}) ===")
+            for dataset_key in experiment_cfg["active_datasets"]:
+                dataset_cfg = datasets_cfg[dataset_key]
+                dataset_display = dataset_cfg.get("display_name", dataset_key)
+                X, y = load_binary_dataset(dataset_key, dataset_cfg, env.data_dir, random_state=random_seed)
+
+                # Optional subsampling in testing mode (or if max_samples is set in datasets.yaml)
+                max_samples = 2500 if testing_mode else dataset_cfg.get("max_samples")
+                if max_samples and len(X) > int(max_samples):
+                    X, _, y, _ = train_test_split(
+                        X, y, train_size=int(max_samples), random_state=random_seed, stratify=y
+                    )
+                    X = X.reset_index(drop=True)
+
+                preprocessor = build_preprocessor(X)
+
+                for train_partition in experiment_cfg["train_partitions"]:
+                    part_label = _format_partition_label(train_partition)
+                    X_train, X_test, y_train, y_test = train_test_split(
+                        X, y, train_size=train_partition, random_state=random_seed, stratify=y
+                    )
+                    inner_cv = StratifiedKFold(
+                        n_splits=n_splits,
+                        shuffle=bool(cv_cfg.get("shuffle", True)),
+                        random_state=random_seed,
+                    )
+
+                    for classifier_key in experiment_cfg["active_classifiers"]:
+                        clf_cfg = hyperparams_cfg[classifier_key]
+                        clf_display = clf_cfg.get("display_name", classifier_key)
+                        t0 = time.perf_counter()
+                        print(
+                            f"  [{dataset_key} | {part_label}] {classifier_key:19s} ...",
+                            end=" ",
+                            flush=True,
+                        )
+
+                        pipeline, prefixed_grid = build_pipeline_and_grid(
+                            name=classifier_key,
+                            clf_cfg=clf_cfg,
+                            preprocessor=preprocessor,
+                            random_state=random_seed,
+                            n_jobs=1 if env.n_jobs != 1 else 1,
+                        )
+                        active_grid = (
+                            _compact_testing_grid(prefixed_grid) if testing_mode else prefixed_grid
+                        )
+
+                        search = GridSearchCV(
+                            estimator=pipeline,
+                            param_grid=active_grid,
+                            scoring="accuracy",
+                            cv=inner_cv,
+                            refit=True,
+                            return_train_score=True,
+                            n_jobs=env.n_jobs,
+                        )
+                        search.fit(X_train, y_train)
+
+                        best_est = search.best_estimator_
+                        y_pred_train = best_est.predict(X_train)
+                        y_pred_test = best_est.predict(X_test)
+
+                        score_train = float(accuracy_score(y_train, y_pred_train))
+                        score_val = float(search.best_score_)
+                        score_test = float(accuracy_score(y_test, y_pred_test))
+                        f1_tr = float(f1_score(y_train, y_pred_train, zero_division=0))
+                        f1_te = float(f1_score(y_test, y_pred_test, zero_division=0))
+
+                        test_scores = _compute_continuous_scores(best_est, X_test)
+                        roc_auc_te = (
+                            float(roc_auc_score(y_test, test_scores))
+                            if test_scores is not None and len(np.unique(y_test)) == 2
+                            else float("nan")
+                        )
+
+                        clean_best = _clean_param_dict(search.best_params_)
+                        elapsed = time.perf_counter() - t0
+                        print(
+                            f"train={score_train:.4f} val={score_val:.4f} "
+                            f"test={score_test:.4f} f1={f1_te:.4f} ({elapsed:.2f}s)"
+                        )
+
+                        trial_rows.append(
+                            {
+                                "trial": trial_idx,
+                                "seed": random_seed,
+                                "dataset": dataset_key,
+                                "dataset_display": dataset_display,
+                                "partition": train_partition,
+                                "partition_label": part_label,
+                                "classifier": classifier_key,
+                                "classifier_display": clf_display,
+                                "score_train": score_train,
+                                "score_val": score_val,
+                                "score_test": score_test,
+                                "f1_train": f1_tr,
+                                "f1_test": f1_te,
+                                "roc_auc_test": roc_auc_te,
+                                "best_params": json.dumps(clean_best, sort_keys=True),
+                                "elapsed_sec": elapsed,
+                                "testing_mode": testing_mode,
+                            }
+                        )
+
+                        cv_res = search.cv_results_
+                        for idx_cfg, raw_params in enumerate(cv_res["params"]):
+                            clean_p = _clean_param_dict(raw_params)
+                            row: dict[str, Any] = {
+                                "trial": trial_idx,
+                                "seed": random_seed,
+                                "dataset": dataset_key,
+                                "dataset_display": dataset_display,
+                                "partition": train_partition,
+                                "partition_label": part_label,
+                                "classifier": classifier_key,
+                                "classifier_display": clf_display,
+                                "params_json": json.dumps(clean_p, sort_keys=True),
+                                "mean_train_score": float(cv_res["mean_train_score"][idx_cfg]),
+                                "std_train_score": float(cv_res["std_train_score"][idx_cfg]),
+                                "mean_val_score": float(cv_res["mean_test_score"][idx_cfg]),
+                                "std_val_score": float(cv_res["std_test_score"][idx_cfg]),
+                                "rank_val_score": int(cv_res["rank_test_score"][idx_cfg]),
+                            }
+                            for pk, pv in clean_p.items():
+                                row[f"param_{pk}"] = json.dumps(pv) if isinstance(pv, list) else pv
+                            cv_rows.append(row)
+
+                    # Incremental checkpoint after each (seed, dataset, partition)
+                    pd.DataFrame(trial_rows).to_csv(raw_trials_path, index=False)
+                    pd.DataFrame(cv_rows).to_csv(cv_grid_path, index=False)
+
+    raw_df = pd.DataFrame(trial_rows)
+    cv_df = pd.DataFrame(cv_rows)
+    summary_df = build_summary_table(raw_df)
+
+    raw_df.to_csv(raw_trials_path, index=False)
+    cv_df.to_csv(cv_grid_path, index=False)
+    summary_df.to_csv(summary_path, index=False)
+
+    print("\n=== Exported Result Files ===")
+    print(f"  1. Raw trial results ({len(raw_df)} rows):     {raw_trials_path}")
+    print(f"  2. Inner CV grid traces ({len(cv_df)} rows):  {cv_grid_path}")
+    print(f"  3. Aggregated summary ({len(summary_df)} rows):    {summary_path}")
 
 
 if __name__ == "__main__":

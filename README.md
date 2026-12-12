@@ -9,8 +9,8 @@ Empirical evaluation of supervised binary classification algorithms across UCI M
 | [`paper/`](paper/) | **Paper (NeurIPS 2023 LaTeX):** [`paper/main.tex`](paper/main.tex), [`paper/references.bib`](paper/references.bib), style file, and [`paper/figures/`](paper/figures/) |
 | [`src/`](src/) | **Implementation:** data loader, leak-free preprocessing pipelines, classifier factories, sanity checks, nested CV runner, and plotting |
 | [`configs/`](configs/) | **Configurations:** [`experiment.yaml`](configs/experiment.yaml) (splits/seeds/CV), [`hyperparameters.yaml`](configs/hyperparameters.yaml) (search grids), and [`datasets.yaml`](configs/datasets.yaml) |
-| [`docs/`](docs/) | **Documentation:** [`datasets.md`](docs/datasets.md) (UCI dataset links & binarization rules) and [`vscode_latex_guide.md`](docs/vscode_latex_guide.md) |
-| [`results/`](results/) | **Outputs:** cross-validation logs, summary tables, and generated figures |
+| [`docs/`](docs/) | **Documentation:** [`vscode_latex_guide.md`](docs/vscode_latex_guide.md) (VS Code + LaTeX Workshop setup) |
+| [`results/`](results/) | **Outputs:** `raw_trials.csv`, `cv_grid_results.csv`, `summary_metrics.csv`, `tables/`, and `figures/` |
 | [`tests/`](tests/) | **Tests:** configuration and pipeline verification suite (`pytest`) |
 
 ## Setup
@@ -32,6 +32,7 @@ Verify setup and run the pipeline entrypoint:
 pytest
 python -m src.sanity_check
 python -m src.run_experiments
+python -m src.plot_results
 ```
 
 ### 2. Paper (LaTeX) Setup & Build

@@ -1,83 +1,26 @@
 # Curated UCI Machine Learning Repository datasets mapped for binary classification.
-# See docs/datasets.md for detailed descriptions, difficulty tiers, and download instructions.
 
-datasets:
-  adult:
-    display_name: "Adult (Census Income)"
-    uci_id: 2
-    uci_url: "https://archive.ics.uci.edu/dataset/2/adult"
-    paper_origin: "Caruana & Niculescu-Mizil (ICML 2006) & Sample Report"
-    difficulty_tier: "Medium"
-    n_instances: 48842
-    n_features: 14
-    feature_types: "Mixed (categorical + continuous)"
-    target_column: "income"
-    positive_labels: [">50K", ">50K."]
-    max_subsample: null
+adult:
+  display_name: "Adult (Census Income)"
+  uci_id: 2
+  n_features: 14
+  feature_types: "Mixed (categorical + continuous)"
+  target_column: "income"
+  # Note: UCI Adult's income column is pre-bucketed into strings '<=50K' and '>50K'
+  positive_class: ">50K"
 
-  magic_gamma:
-    display_name: "MAGIC Gamma Telescope"
-    uci_id: 159
-    uci_url: "https://archive.ics.uci.edu/dataset/159/magic+gamma+telescope"
-    paper_origin: "UCI Binary Physics Benchmark"
-    difficulty_tier: "Medium-Hard (Nonlinear boundary)"
-    n_instances: 19020
-    n_features: 10
-    feature_types: "Continuous"
-    target_column: "class"
-    positive_labels: ["g"]
-    max_subsample: null
+student:
+  display_name: "Student Performance"
+  uci_id: 320
+  n_features: 30
+  feature_types: "Mixed (categorical + integer)"
+  target_column: "G3"
+  positive_class: ">=10"
 
-  spambase:
-    display_name: "Spambase"
-    uci_id: 94
-    uci_url: "https://archive.ics.uci.edu/dataset/94/spambase"
-    paper_origin: "UCI Text/Frequency Benchmark"
-    difficulty_tier: "Easy-Medium (Skewed sparse frequencies)"
-    n_instances: 4601
-    n_features: 57
-    feature_types: "Continuous"
-    target_column: "Class"
-    positive_labels: [1, "1"]
-    max_subsample: null
-
-  madelon:
-    display_name: "Madelon (High-Dimensional)"
-    uci_id: 171
-    uci_url: "https://archive.ics.uci.edu/dataset/171/madelon"
-    openml_name: "madelon"
-    paper_origin: "Caruana et al. (ICML 2008 - High Dimensions)"
-    difficulty_tier: "Hard (500 features, 480 noisy distractors)"
-    n_instances: 2600
-    n_features: 500
-    feature_types: "Continuous"
-    target_column: "Class"
-    positive_labels: [1, "1", "2"]
-    max_subsample: null
-
-  letter_recognition:
-    display_name: "Letter Recognition (Binarized)"
-    uci_id: 59
-    uci_url: "https://archive.ics.uci.edu/dataset/59/letter+recognition"
-    paper_origin: "Caruana & Niculescu-Mizil (ICML 2006 - LETTER.p1 / LETTER.p2)"
-    difficulty_tier: "Easy ( LETTER.p1: 'O' vs rest ) or Medium ( LETTER.p2: A-M vs N-Z )"
-    n_instances: 20000
-    n_features: 16
-    feature_types: "Integer"
-    target_column: "lettr"
-    # LETTER.p2 balanced binary split from Caruana (2006): A-M (+1) vs N-Z (0)
-    positive_labels: ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M"]
-    max_subsample: null
-
-  covertype:
-    display_name: "Covertype (Forest Cover, Binarized)"
-    uci_id: 31
-    uci_url: "https://archive.ics.uci.edu/dataset/31/covertype"
-    paper_origin: "Caruana & Niculescu-Mizil (ICML 2006) & Caruana et al. (ICML 2008)"
-    difficulty_tier: "Hard (Large scale; class 1 vs rest)"
-    n_instances: 581012
-    n_features: 54
-    feature_types: "Continuous + binary one-hot wilderness/soil indicators"
-    target_column: "Cover_Type"
-    positive_labels: [1, "1"]
-    max_subsample: 25000
+wine_quality:
+  display_name: "Wine Quality"
+  uci_id: 186
+  n_features: 11
+  feature_types: "Real"
+  target_column: "quality"
+  positive_class: ">=5"
