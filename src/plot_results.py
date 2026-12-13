@@ -27,22 +27,22 @@ from src.config import PROJECT_ROOT, load_all_configs
 from src.run_experiments import build_summary_table
 
 # ---------------------------------------------------------------------------
-# Print-scaled typography for NeurIPS 5.5 in text column (renders at 7.5-9 pt)
+# Print-scaled typography for NeurIPS 5.5 in text column (renders at 7-9 pt)
 # ---------------------------------------------------------------------------
-sns.set_theme(style="whitegrid", context="paper", font_scale=1.22)
+sns.set_theme(style="whitegrid", context="paper", font_scale=1.35)
 plt.rcParams.update(
     {
         "figure.dpi": 150,
         "savefig.dpi": 300,
         "savefig.bbox": "tight",
         "savefig.pad_inches": 0.05,
-        "axes.titlesize": 10.5,
+        "axes.titlesize": 12.5,
         "axes.titleweight": "bold",
-        "axes.labelsize": 10,
-        "xtick.labelsize": 9,
-        "ytick.labelsize": 9,
-        "legend.fontsize": 8.8,
-        "legend.title_fontsize": 9.2,
+        "axes.labelsize": 11.5,
+        "xtick.labelsize": 10.5,
+        "ytick.labelsize": 10.5,
+        "legend.fontsize": 10.2,
+        "legend.title_fontsize": 10.8,
         "pdf.fonttype": 42,
         "ps.fonttype": 42,
     }
@@ -231,8 +231,8 @@ def plot_test_accuracy_heatmap(summary_df: pd.DataFrame, out_dirs: list[Path]) -
     ds_labels = [_short_ds(d) for d in ds_keys]
 
     n_parts = len(partitions)
-    fig_w = min(9.2, 2.75 * n_parts + 0.85)
-    fig_h = max(3.2, 0.56 * len(rank_order) + 0.9)
+    fig_w = min(8.2, 2.45 * n_parts + 0.85)
+    fig_h = max(3.3, 0.58 * len(rank_order) + 0.85)
 
     fig = plt.figure(figsize=(fig_w, fig_h))
     gs = fig.add_gridspec(1, n_parts + 1, width_ratios=[1.0] * n_parts + [0.055], wspace=0.08)
@@ -284,13 +284,15 @@ def plot_test_accuracy_heatmap(summary_df: pd.DataFrame, out_dirs: list[Path]) -
                 lum = 0.299 * rgba[0] + 0.587 * rgba[1] + 0.114 * rgba[2]
                 txt_color = "white" if lum < 0.50 else "#111111"
 
+                s_val = float(s) if pd.notna(s) else 0.0
+                s_str = "<.001" if (0.0 < s_val < 0.0005) else f"{s_val:.3f}"
                 ax.text(
                     c_idx + 0.5,
                     r_idx + 0.5,
-                    f"{m:.3f}\n±{s:.3f}",
+                    f"{m:.3f}\n±{s_str}",
                     ha="center",
                     va="center",
-                    fontsize=7.8,
+                    fontsize=9.2,
                     fontweight="bold" if is_winner else "normal",
                     color=txt_color,
                     zorder=5,
@@ -310,17 +312,17 @@ def plot_test_accuracy_heatmap(summary_df: pd.DataFrame, out_dirs: list[Path]) -
         ax.set_title(f"Split: {part_label}", pad=6)
         ax.set_xlabel("")
         ax.set_xticks(np.arange(len(ds_labels)) + 0.5)
-        ax.set_xticklabels(ds_labels, rotation=0, ha="center", fontsize=8.3)
+        ax.set_xticklabels(ds_labels, rotation=0, ha="center", fontsize=10.0)
         ax.set_yticks(np.arange(len(clf_labels)) + 0.5)
         if idx == 0:
-            ax.set_yticklabels(clf_labels, rotation=0)
+            ax.set_yticklabels(clf_labels, rotation=0, fontsize=10.2)
             ax.set_ylabel("")
         else:
             ax.set_yticklabels([])
             ax.set_ylabel("")
             ax.tick_params(axis="y", length=0)
 
-    cbar_ax.set_ylabel("Mean Test Accuracy", fontsize=9)
+    cbar_ax.set_ylabel("Mean Test Accuracy", fontsize=11.0)
     _save_figure(fig, "fig1_test_accuracy_heatmap", out_dirs)
 
 
@@ -342,11 +344,11 @@ def plot_partition_learning_curves(
     n_ds = len(ds_keys)
     if n_ds <= 3:
         nrows, ncols = 1, n_ds
-        fig_w, fig_h = min(9.2, 3.05 * n_ds), 3.6
+        fig_w, fig_h = min(8.2, 2.75 * n_ds), 3.4
     else:
         ncols = 2
         nrows = int(np.ceil(n_ds / ncols))
-        fig_w, fig_h = 8.6, 2.95 * nrows
+        fig_w, fig_h = 8.0, 2.85 * nrows
 
     fig, axes = plt.subplots(nrows, ncols, figsize=(fig_w, fig_h), sharey=False)
     axes_flat = np.atleast_1d(axes).ravel()
@@ -379,27 +381,12 @@ def plot_partition_learning_curves(
             if not m_series.empty:
                 maj_val = float(m_series.mean())
 
+        min_curve_y = float(sub.groupby(["classifier", "train_pct"])["score_test"].mean().min())
         if maj_val is not None:
-            any_majority = True
-            ax.axhline(maj_val, color="#666666", linestyle="--", linewidth=1.2, zorder=1)
-            # Place baseline label at the edge with more vertical clearance
-            left_dist = float(np.min(np.abs(sub.loc[sub["train_pct"] == ticks[0], "score_test"] - maj_val)))
-            right_dist = float(np.min(np.abs(sub.loc[sub["train_pct"] == ticks[-1], "score_test"] - maj_val)))
-            if left_dist > right_dist:
-                tx, ha = ticks[0] - 4.8, "left"
-            else:
-                tx, ha = ticks[-1] + 4.8, "right"
-            ax.text(
-                tx,
-                maj_val,
-                f"Maj. {maj_val:.3f}",
-                ha=ha,
-                va="bottom",
-                fontsize=7.6,
-                color="#444444",
-                bbox={"boxstyle": "round,pad=0.14", "facecolor": "white", "edgecolor": "none", "alpha": 0.82},
-                zorder=5,
-            )
+            # Draw horizontal line only when close enough not to crush the classifier curves
+            if maj_val >= min_curve_y - 0.12:
+                any_majority = True
+                ax.axhline(maj_val, color="#666666", linestyle="--", linewidth=1.3, zorder=1)
 
         for c_i, clf_key in enumerate(clf_keys):
             csub = sub[sub["classifier"] == clf_key]
@@ -434,7 +421,8 @@ def plot_partition_learning_curves(
                 legend_handles.append(line)
                 legend_labels.append(clf_short)
 
-        ax.set_title(_short_ds(ds_key), pad=5)
+        title_str = f"{_short_ds(ds_key)} (Maj. {maj_val:.3f})" if maj_val is not None else _short_ds(ds_key)
+        ax.set_title(title_str, pad=5)
         ax.set_xticks(ticks)
         ax.set_xticklabels([f"{p}%\n({p}/{100 - p})" for p in ticks])
         ax.set_xlim(min(ticks) - 6.0, max(ticks) + 6.0)
@@ -491,7 +479,7 @@ def plot_classifier_rankings_and_gaps(summary_df: pd.DataFrame, out_dirs: list[P
     split_palette = ["#9ecae1", "#4292c6", "#08519c"][: len(part_order)]
     eval_palette = ["#b3cde3", "#4eb3d3", "#0868ac"]
 
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(9.0, 4.1))
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(8.2, 3.85))
 
     # Left panel: Average rank across datasets (1 = Best) per split
     sns.barplot(
@@ -522,7 +510,7 @@ def plot_classifier_rankings_and_gaps(summary_df: pd.DataFrame, out_dirs: list[P
                     f"{w:.2f}",
                     va="center",
                     ha="left",
-                    fontsize=7.3,
+                    fontsize=9.2,
                     color="#222222",
                 )
 
@@ -569,9 +557,8 @@ def plot_classifier_rankings_and_gaps(summary_df: pd.DataFrame, out_dirs: list[P
     ax2.set_title(f"Train vs. CV Val vs. Test ({part_lbl})", pad=24)
     ax2.set_xlabel("")
     ax2.set_ylabel("Mean Accuracy")
-    ax2.tick_params(axis="x", rotation=18)
-    for lbl in ax2.get_xticklabels():
-        lbl.set_ha("right")
+    ax2.set_xticks(range(len(rank_keys)))
+    ax2.set_xticklabels([_abbrev_clf(k) for k in rank_keys], rotation=0, ha="center")
     ax2.legend(
         title=None,
         bbox_to_anchor=(0.5, 1.02),
@@ -620,8 +607,20 @@ def plot_2d_hyperparam_heatmaps(cv_df: pd.DataFrame, out_dirs: list[Path]) -> No
 
     ncols = min(2, len(available))
     nrows = int(np.ceil(len(available) / ncols))
-    fig, axes = plt.subplots(nrows, ncols, figsize=(4.45 * ncols, 3.25 * nrows))
+    fig, axes = plt.subplots(nrows, ncols, figsize=(4.1 * ncols, 3.15 * nrows))
     axes_flat = np.atleast_1d(axes).ravel()
+
+    pretty_param = {
+        "param_C": "Regularization C",
+        "param_gamma": "Kernel Gamma",
+        "param_max_depth": "Max Depth",
+        "param_learning_rate": "Learning Rate",
+        "param_n_estimators": "Trees (T)",
+        "param_max_features": "Max Features",
+        "param_n_neighbors": "Neighbors (k)",
+        "param_weights": "Weights",
+        "param_p": "Minkowski p",
+    }
 
     seed_col = "seed" if "seed" in sub_base.columns else "trial"
 
@@ -667,11 +666,11 @@ def plot_2d_hyperparam_heatmaps(cv_df: pd.DataFrame, out_dirs: list[Path]) -> No
             vmax=vmax,
             linewidths=0.5,
             linecolor="white",
-            annot_kws={"size": 7.8},
+            annot_kws={"size": 9.5},
         )
-        ax.set_title(title, pad=6)
-        ax.set_xlabel(py.replace("param_", ""))
-        ax.set_ylabel(px.replace("param_", ""))
+        ax.set_title(f"{_short_clf(clf_k)}", pad=6)
+        ax.set_xlabel(pretty_param.get(py, py.replace("param_", "")))
+        ax.set_ylabel(pretty_param.get(px, px.replace("param_", "")))
         ax.tick_params(axis="x", rotation=0)
         ax.tick_params(axis="y", rotation=0)
 
@@ -688,12 +687,12 @@ def plot_2d_hyperparam_heatmaps(cv_df: pd.DataFrame, out_dirs: list[Path]) -> No
 def plot_1d_bias_variance_curves(cv_df: pd.DataFrame, out_dirs: list[Path]) -> None:
     """Fig 5: 1D Train vs. CV Validation optimal-slice sensitivity curves."""
     curve_specs = [
-        ("svm_rbf", "param_C", True, "SVM (RBF): Regularization C"),
-        ("logistic_regression", "param_C", True, "Logistic Reg.: Regularization C"),
-        ("knn", "param_n_neighbors", True, "KNN: Neighbors (k)"),
-        ("xgboost", "param_max_depth", False, "XGBoost: Max Depth"),
-        ("random_forest", "param_max_features", False, "Random Forest: Max Features"),
-        ("mlp", "param_alpha", True, "MLP: Weight Decay (alpha)"),
+        ("svm_rbf", "param_C", True, "SVM (RBF)"),
+        ("logistic_regression", "param_C", True, "Logistic Reg."),
+        ("knn", "param_n_neighbors", True, "KNN"),
+        ("xgboost", "param_max_depth", False, "XGBoost"),
+        ("random_forest", "param_max_features", False, "Random Forest"),
+        ("mlp", "param_alpha", True, "MLP"),
     ]
     max_part = cv_df["partition"].max()
     ref_ds = "adult" if (cv_df["dataset"] == "adult").any() else cv_df["dataset"].iloc[0]
@@ -710,8 +709,16 @@ def plot_1d_bias_variance_curves(cv_df: pd.DataFrame, out_dirs: list[Path]) -> N
 
     ncols = min(3, len(valid))
     nrows = int(np.ceil(len(valid) / ncols))
-    fig, axes = plt.subplots(nrows, ncols, figsize=(3.05 * ncols, 2.85 * nrows))
+    fig, axes = plt.subplots(nrows, ncols, figsize=(2.78 * ncols, 2.75 * nrows))
     axes_flat = np.atleast_1d(axes).ravel()
+
+    pretty_x = {
+        "param_C": "Regularization C",
+        "param_n_neighbors": "Neighbors (k)",
+        "param_max_depth": "Max Depth",
+        "param_max_features": "Max Features",
+        "param_alpha": "Weight Decay",
+    }
 
     seed_col = "seed" if "seed" in sub_base.columns else "trial"
     train_color = "#0072B2"
@@ -741,31 +748,33 @@ def plot_1d_bias_variance_curves(cv_df: pd.DataFrame, out_dirs: list[Path]) -> N
         if is_numeric:
             agg = agg.sort_values("_x")
             x_vals = agg["_x"].to_numpy(dtype=float)
-            ax.plot(x_vals, agg["train_mean"], "--o", color=train_color, linewidth=1.6, markersize=4.6, label="CV Train")
+            # Use evenly spaced ordinal positions for KNN k so 61 and 81 never collide
+            use_ordinal = pcol == "param_n_neighbors"
+            plot_x = np.arange(len(x_vals), dtype=float) if use_ordinal else x_vals
+            ax.plot(plot_x, agg["train_mean"], "--o", color=train_color, linewidth=1.7, markersize=4.8, label="CV Train")
             ax.fill_between(
-                x_vals,
+                plot_x,
                 np.maximum(0.0, agg["train_mean"] - agg["train_std"]),
                 np.minimum(1.0, agg["train_mean"] + agg["train_std"]),
                 color=train_color,
                 alpha=0.10,
             )
-            ax.plot(x_vals, agg["val_mean"], "-s", color=val_color, linewidth=1.7, markersize=4.6, label="CV Validation")
+            ax.plot(plot_x, agg["val_mean"], "-s", color=val_color, linewidth=1.8, markersize=4.8, label="CV Validation")
             ax.fill_between(
-                x_vals,
+                plot_x,
                 np.maximum(0.0, agg["val_mean"] - agg["val_std"]),
                 np.minimum(1.0, agg["val_mean"] + agg["val_std"]),
                 color=val_color,
                 alpha=0.18,
             )
-            if log_x and np.all(x_vals > 0):
+            if use_ordinal:
+                ax.set_xticks(plot_x)
+                ax.set_xticklabels([_format_param_value(v) for v in x_vals], fontsize=9.2)
+            elif log_x and np.all(x_vals > 0):
                 ax.set_xscale("log")
-                if pcol == "param_n_neighbors":
-                    ax.set_xticks(x_vals)
-                    ax.set_xticklabels([_format_param_value(v) for v in x_vals], fontsize=8.0)
-                    ax.xaxis.set_minor_locator(plt.NullLocator())
             else:
                 ax.set_xticks(x_vals)
-                ax.set_xticklabels([_format_param_value(v) for v in x_vals], fontsize=8.2)
+                ax.set_xticklabels([_format_param_value(v) for v in x_vals], fontsize=9.8)
         else:
             # Categorical parameter (e.g., RF max_features): logical sort + discrete error bars (no line)
             sorted_cats = _sort_param_values(pcol, list(agg["_x"]))
@@ -798,23 +807,40 @@ def plot_1d_bias_variance_curves(cv_df: pd.DataFrame, out_dirs: list[Path]) -> N
             ax.set_xlim(-0.5, len(agg) - 0.5)
 
         ax.set_title(title, pad=5)
-        ax.set_xlabel(pcol.replace("param_", ""))
+        ax.set_xlabel(pretty_x.get(pcol, pcol.replace("param_", "")))
         ax.set_ylabel("Accuracy" if idx % ncols == 0 else "")
 
-    for extra_ax in axes_flat[len(valid) :]:
-        extra_ax.set_visible(False)
-
-    h_train = mlines.Line2D([], [], color=train_color, linestyle="--", marker="o", markersize=5, linewidth=1.6)
-    h_val = mlines.Line2D([], [], color=val_color, linestyle="-", marker="s", markersize=5, linewidth=1.7)
-    fig.legend(
-        [h_train, h_val],
-        ["CV Train (at optimal nuisance config)", "CV Validation (±1 SD across seeds)"],
-        loc="upper center",
-        bbox_to_anchor=(0.5, 1.03),
-        ncol=2,
-        frameon=False,
-    )
-    fig.tight_layout(rect=(0.0, 0.0, 1.0, 0.95))
+    h_train = mlines.Line2D([], [], color=train_color, linestyle="--", marker="o", markersize=5.5, linewidth=1.8)
+    h_val = mlines.Line2D([], [], color=val_color, linestyle="-", marker="s", markersize=5.5, linewidth=1.9)
+    legend_labels_bv = [
+        "CV Train\n(optimal slice, ±1 SD)",
+        "CV Validation\n(optimal slice, ±1 SD)",
+    ]
+    if len(valid) < len(axes_flat):
+        leg_ax = axes_flat[len(valid)]
+        leg_ax.axis("off")
+        leg_ax.legend(
+            [h_train, h_val],
+            legend_labels_bv,
+            loc="center",
+            frameon=True,
+            framealpha=0.9,
+            fontsize=10.5,
+            labelspacing=1.0,
+        )
+        for extra_ax in axes_flat[len(valid) + 1 :]:
+            extra_ax.set_visible(False)
+        fig.tight_layout()
+    else:
+        fig.legend(
+            [h_train, h_val],
+            ["CV Train (optimal slice, ±1 SD)", "CV Validation (optimal slice, ±1 SD)"],
+            loc="upper center",
+            bbox_to_anchor=(0.5, 1.03),
+            ncol=2,
+            frameon=False,
+        )
+        fig.tight_layout(rect=(0.0, 0.0, 1.0, 0.95))
     _save_figure(fig, "fig5_bias_variance_curves", out_dirs)
 
 
@@ -840,30 +866,74 @@ def plot_accuracy_vs_runtime(summary_df: pd.DataFrame, out_dirs: list[Path]) -> 
     ds_list = list(dict.fromkeys(sub["Dataset"]))
     markers = {d: DATASET_MARKERS.get(d, _FALLBACK_MARKERS[i % len(_FALLBACK_MARKERS)]) for i, d in enumerate(ds_list)}
 
-    fig, ax = plt.subplots(figsize=(7.6, 4.2))
-    sns.scatterplot(
-        data=sub,
-        x=time_col,
-        y="test_acc_mean",
-        hue="Classifier",
-        hue_order=rank_order,
-        palette=palette,
-        style="Dataset",
-        style_order=ds_list,
-        markers=markers,
-        s=95,
-        edgecolor="white",
-        linewidth=0.6,
-        ax=ax,
-    )
+    fig, ax = plt.subplots(figsize=(7.0, 3.85))
+    # Draw subtle within-dataset Pareto frontier curves (non-dominated points)
+    for d_idx, ds_name in enumerate(ds_list):
+        dsub = sub[sub["Dataset"] == ds_name].sort_values(time_col)
+        pareto_pts = []
+        best_acc = -1.0
+        for _, r in dsub.iterrows():
+            if float(r["test_acc_mean"]) > best_acc + 1e-9:
+                pareto_pts.append((float(r[time_col]), float(r["test_acc_mean"])))
+                best_acc = float(r["test_acc_mean"])
+        if len(pareto_pts) >= 2:
+            px, py = zip(*pareto_pts)
+            ax.plot(px, py, linestyle="--", color="#888888", linewidth=1.0, alpha=0.65, zorder=1)
+
+    for c_idx, clf_name in enumerate(rank_order):
+        csub = sub[sub["Classifier"] == clf_name]
+        color = palette[clf_name]
+        for d_idx, ds_name in enumerate(ds_list):
+            pt = csub[csub["Dataset"] == ds_name]
+            if pt.empty:
+                continue
+            ax.scatter(
+                pt[time_col],
+                pt["test_acc_mean"],
+                color=color,
+                marker=markers[ds_name],
+                s=85,
+                edgecolor="white",
+                linewidth=0.7,
+                alpha=0.92,
+                zorder=3,
+            )
+
     ax.set_xscale("log")
     if sec_cfg_col is not None:
         ax.set_xlabel("Mean 5-Fold CV Time per Config (s, log scale)")
     else:
         ax.set_xlabel("Mean 5-Fold CV + Fit Time per Trial (s, log scale)")
     ax.set_ylabel("Mean Test Accuracy")
-    ax.set_title(f"Test Accuracy vs. Computational Cost ({part_lbl} Split)", pad=6)
-    ax.legend(bbox_to_anchor=(1.02, 1.0), loc="upper left", frameon=True, framealpha=0.92)
+
+    # Clean separated legends with neutral dark-gray markers for datasets
+    clf_handles = [
+        mlines.Line2D([], [], color=palette[c], marker="o", linestyle="none", markersize=7.0, label=c)
+        for c in rank_order
+    ]
+    ds_handles = [
+        mlines.Line2D([], [], color="#333333", marker=markers[d], linestyle="none", markersize=7.0, label=d)
+        for d in ds_list
+    ]
+    ds_handles.append(mlines.Line2D([], [], color="#888888", linestyle="--", linewidth=1.1, label="Pareto frontier"))
+
+    leg1 = ax.legend(
+        handles=clf_handles,
+        title="Classifier",
+        bbox_to_anchor=(1.02, 1.0),
+        loc="upper left",
+        frameon=True,
+        framealpha=0.92,
+    )
+    ax.add_artist(leg1)
+    ax.legend(
+        handles=ds_handles,
+        title="Dataset",
+        bbox_to_anchor=(1.02, 0.44),
+        loc="upper left",
+        frameon=True,
+        framealpha=0.92,
+    )
     fig.tight_layout()
     _save_figure(fig, "fig6_accuracy_vs_runtime", out_dirs)
 
@@ -930,7 +1000,7 @@ def _draw_dataset_bands(ax: plt.Axes, sub: pd.DataFrame) -> None:
 
 
 def plot_runtime_scaling(summary_df: pd.DataFrame, out_dirs: list[Path]) -> None:
-    """Fig 7: Log-log runtime scaling (Total CV Time & Per-Config CV Time) vs. n_train_effective."""
+    """Fig 7: 2x2 per-dataset log-log per-config CV runtime scaling vs. n_train_effective."""
     sub = summary_df.copy()
     sub["clf_short"] = [_short_clf(c, d) for c, d in zip(sub["classifier"], sub["classifier_display"])]
     sub["ds_short"] = [_short_ds(c, d) for c, d in zip(sub["dataset"], sub["dataset_display"])]
@@ -941,92 +1011,69 @@ def plot_runtime_scaling(summary_df: pd.DataFrame, out_dirs: list[Path]) -> None
     else:
         sub["n_train"] = _estimate_legacy_n_train(sub)
 
-    total_col = _first_col(sub, ["fit_cv_sec_mean", "elapsed_sec_mean", "fit_cv_sec", "elapsed_sec"])
     cfg_col = _first_col(sub, ["sec_per_config_mean", "sec_per_config"])
-    if total_col is None:
+    ycol = cfg_col or _first_col(sub, ["fit_cv_sec_mean", "elapsed_sec_mean", "fit_cv_sec", "elapsed_sec"])
+    if ycol is None:
         return
 
     rank_order = [_short_clf(c) for c in _get_rank_order(sub)]
-    ds_list = list(dict.fromkeys(sub["ds_short"]))
+    ds_keys = list(dict.fromkeys(sub["dataset"]))
+    dim_map = {"student": "d=56", "wine_quality": "d=11", "spambase": "d=57", "adult": "d=105"}
 
-    panels: list[tuple[str, str, str]] = [(total_col, "Total 5-Fold CV Time (s)", "Total 5-Fold CV Time")]
-    if cfg_col is not None:
-        panels.append((cfg_col, "Per-Config CV Time (s/cfg)", "Per-Config CV Time (Normalized)"))
+    ncols = 2 if len(ds_keys) > 1 else 1
+    nrows = int(np.ceil(len(ds_keys) / ncols))
+    fig, axes = plt.subplots(nrows, ncols, figsize=(7.6, 2.75 * nrows), sharey=True)
+    axes_flat = np.atleast_1d(axes).ravel()
 
-    fig_w = 9.2 if len(panels) == 2 else 7.4
-    fig, axes = plt.subplots(1, len(panels), figsize=(fig_w, 4.1))
-    axes_list = [axes] if len(panels) == 1 else list(axes)
-
-    for ax, (ycol, ylabel, title) in zip(axes_list, panels):
+    ylabel = "Per-Config CV Time (s/cfg)" if cfg_col is not None else "5-Fold CV Time (s)"
+    for idx, (ds_key, ax) in enumerate(zip(ds_keys, axes_flat)):
+        dsub_all = sub[sub["dataset"] == ds_key]
         for c_idx, clf_short in enumerate(rank_order):
-            color = _clf_color(clf_short, c_idx)
-            csub = sub[sub["clf_short"] == clf_short]
-            for d_idx, ds_short in enumerate(ds_list):
-                dsub = csub[csub["ds_short"] == ds_short].sort_values("n_train")
-                if dsub.empty:
-                    continue
-                marker = DATASET_MARKERS.get(ds_short, _FALLBACK_MARKERS[d_idx % len(_FALLBACK_MARKERS)])
-                ax.plot(
-                    dsub["n_train"],
-                    dsub[ycol],
-                    color=color,
-                    marker=marker,
-                    linewidth=1.6,
-                    markersize=5.4,
-                    alpha=0.92,
-                    zorder=3,
-                )
+            csub = dsub_all[dsub_all["clf_short"] == clf_short].sort_values("n_train")
+            if csub.empty:
+                continue
+            ax.plot(
+                csub["n_train"],
+                csub[ycol],
+                color=_clf_color(clf_short, c_idx),
+                marker=_clf_marker(clf_short, c_idx),
+                linewidth=1.8,
+                markersize=5.6,
+                label=clf_short,
+                zorder=3,
+            )
 
         ax.set_xscale("log")
         ax.set_yscale("log")
-        # Expand upper y-limit slightly so top dataset band labels never touch curves
-        ylo, yhi = ax.get_ylim()
-        ax.set_ylim(ylo, yhi * 1.9)
-        _draw_dataset_bands(ax, sub)
+        x_ticks = sorted(dsub_all["n_train"].unique())
+        ax.set_xticks(x_ticks)
+        ax.set_xticklabels([f"{int(round(x)):,}" for x in x_ticks], fontsize=9.8)
+        ax.xaxis.set_minor_locator(plt.NullLocator())
 
-        ax.set_xlabel("Effective Training Set Size $n_{\\mathrm{tr}}$ (log scale)")
-        ax.set_ylabel(ylabel)
-        ax.set_title(title, pad=6)
+        dim_tag = f" ({dim_map[ds_key]})" if ds_key in dim_map else ""
+        ax.set_title(f"{_short_ds(ds_key)}{dim_tag}", pad=5)
+        if idx % ncols == 0:
+            ax.set_ylabel(ylabel)
+        if idx // ncols == nrows - 1:
+            ax.set_xlabel("Effective Training Size $n_{\\mathrm{tr}}$ (log scale)")
 
-    # Combined top legend: classifier colors + dataset marker shapes
+    for extra_ax in axes_flat[len(ds_keys) :]:
+        extra_ax.set_visible(False)
+
     clf_handles = [
-        mlines.Line2D([], [], color=_clf_color(c, i), linewidth=2.0, label=c)
+        mlines.Line2D([], [], color=_clf_color(c, i), marker=_clf_marker(c, i), linewidth=1.8, markersize=5.6, label=c)
         for i, c in enumerate(rank_order)
     ]
-    ds_handles = [
-        mlines.Line2D(
-            [],
-            [],
-            color="#444444",
-            linestyle="none",
-            marker=DATASET_MARKERS.get(d, _FALLBACK_MARKERS[i % len(_FALLBACK_MARKERS)]),
-            markersize=5.5,
-            label=d,
-        )
-        for i, d in enumerate(ds_list)
-    ]
-
     fig.legend(
         handles=clf_handles,
         loc="upper center",
         bbox_to_anchor=(0.5, 1.04),
-        ncol=min(len(clf_handles), 6),
+        ncol=min(len(clf_handles), 5),
         frameon=False,
-        columnspacing=1.1,
+        columnspacing=1.0,
         handletextpad=0.45,
     )
-    fig.legend(
-        handles=ds_handles,
-        loc="lower center",
-        bbox_to_anchor=(0.5, -0.04),
-        ncol=len(ds_handles),
-        frameon=False,
-        title="Markers:",
-        title_fontsize=8.5,
-        columnspacing=1.0,
-        handletextpad=0.35,
-    )
-    fig.tight_layout(rect=(0.0, 0.04, 1.0, 0.95))
+    fig.tight_layout(rect=(0.0, 0.0, 1.0, 0.94))
     _save_figure(fig, "fig7_runtime_scaling", out_dirs)
 
 
@@ -1060,6 +1107,8 @@ def _abbreviate_params(params_json: str) -> str:
             v = v[0]
         elif isinstance(v, list):
             v = "[" + ",".join(str(x) for x in v) + "]"
+        elif isinstance(v, float) and v.is_integer():
+            v = int(v)
         parts.append(f"{sk}={v}")
     return ", ".join(parts)
 
@@ -1205,19 +1254,26 @@ def export_publication_tables(summary_df: pd.DataFrame, tables_dir: Path) -> Non
     tt_tex.extend(["\\bottomrule", "\\end{tabular}", "\\endgroup"])
     (tables_dir / "table_train_test_numeric.tex").write_text("\n".join(tt_tex) + "\n", encoding="utf-8")
 
-    # 3. Publication-grade Appendix longtable (NO \resizebox!, requires \usepackage{longtable,array})
+    # 3. Publication-grade Appendix longtable (NO \resizebox!, fits cleanly without orphan spill)
     time_hdr = "s/cfg" if sec_cfg_col is not None else "Time(s)"
     time_col_app = sec_cfg_col or _first_col(summary_df, ["fit_cv_sec_mean", "elapsed_sec_mean"])
+    is_balanced = "balanced" in str(tables_dir).lower()
+    lt_caption = (
+        "Complete Experiment~2 (balanced 50/50) cross-validation metrics, per-config runtime, and modal hyperparameters. Bold test accuracy marks the winner per dataset and split."
+        if is_balanced
+        else "Complete Experiment~1 (natural priors) cross-validation metrics, per-config runtime, and modal hyperparameters. Bold test accuracy marks the winner per dataset and split."
+    )
+    lt_label = "tab:appendix_exp2" if is_balanced else "tab:appendix_exp1"
 
     if agr_col is not None:
-        lt_spec = "lllcccccc c >{\\raggedright\\arraybackslash}p{0.24\\textwidth}".replace(" ", "")
+        lt_spec = "lllccccccc>{\\raggedright\\arraybackslash}p{0.28\\textwidth}"
         lt_header = (
             f"Split & Dataset & Clf. & Train & Val & Test $\\pm$ SD & F1 & AUC & "
             f"{time_hdr} & Agr. & Modal Hyperparameters \\\\"
         )
         n_cols = 11
     else:
-        lt_spec = "lllcccccc>{\\raggedright\\arraybackslash}p{0.24\\textwidth}"
+        lt_spec = "lllcccccc>{\\raggedright\\arraybackslash}p{0.28\\textwidth}"
         lt_header = (
             f"Split & Dataset & Clf. & Train & Val & Test $\\pm$ SD & F1 & AUC & "
             f"{time_hdr} & Modal Hyperparameters \\\\"
@@ -1227,12 +1283,15 @@ def export_publication_tables(summary_df: pd.DataFrame, tables_dir: Path) -> Non
     app_tex = [
         "\\begingroup",
         "\\scriptsize",
-        "\\setlength{\\tabcolsep}{2.3pt}",
+        "\\renewcommand{\\arraystretch}{0.92}",
+        "\\setlength{\\tabcolsep}{2.1pt}",
         f"\\begin{{longtable}}{{{lt_spec}}}",
+        f"\\caption{{{lt_caption}}}\\label{{{lt_label}}} \\\\",
         "\\toprule",
         lt_header,
         "\\midrule",
         "\\endfirsthead",
+        f"\\multicolumn{{{n_cols}}}{{l}}{{\\textit{{Table \\thetable\\ (continued)}}}} \\\\",
         "\\toprule",
         lt_header,
         "\\midrule",
@@ -1246,28 +1305,47 @@ def export_publication_tables(summary_df: pd.DataFrame, tables_dir: Path) -> Non
 
     for p_idx, part in enumerate(partitions):
         psub = summary_df[summary_df["partition"] == part].copy()
-        # Sort within partition by dataset order then classifier rank order
         ds_rank = {d: i for i, d in enumerate(datasets)}
         clf_rank = {c: i for i, c in enumerate(classifiers)}
         psub["_ds_ord"] = psub["dataset"].map(ds_rank).fillna(99)
         psub["_clf_ord"] = psub["classifier"].map(clf_rank).fillna(99)
         psub = psub.sort_values(["_ds_ord", "_clf_ord"])
+        best_by_ds = {d: float(psub[psub["dataset"] == d]["test_acc_mean"].max()) for d in datasets}
 
+        prev_part_shown = False
+        prev_ds = None
         for _, r in psub.iterrows():
+            cur_ds = str(r["dataset"])
+            if prev_ds is not None and cur_ds != prev_ds:
+                app_tex.append("\\addlinespace[1.5pt]")
             params_short = _escape_latex(_abbreviate_params(str(r["modal_best_params"])))
-            ds_s = _escape_latex(ds_labels.get(str(r["dataset"]), str(r["dataset_display"])))
+            ds_label_raw = ds_labels.get(cur_ds, str(r["dataset_display"]))
+            if ds_label_raw == "Spambase":
+                ds_label_raw = "Spam"
+            ds_s = _escape_latex(ds_label_raw) if cur_ds != prev_ds else ""
+            split_s = _escape_latex(r["partition_label"]) if not prev_part_shown else ""
+            prev_part_shown = True
+            prev_ds = cur_ds
+
             clf_s = _escape_latex(_abbrev_clf(str(r["classifier"]), str(r["classifier_display"])))
             t_val = float(r[time_col_app]) if time_col_app and pd.notna(r.get(time_col_app)) else 0.0
             t_str = f"{t_val:.2f}" if sec_cfg_col is not None else f"{t_val:.1f}"
+            te_m = float(r["test_acc_mean"])
+            te_s = float(r["test_acc_std"])
+            if np.isclose(te_m, best_by_ds[cur_ds], atol=1e-6):
+                te_cell = f"\\textbf{{{te_m:.4f}}}$\\pm${te_s:.4f}"
+            else:
+                te_cell = f"{te_m:.4f}$\\pm${te_s:.4f}"
 
             row_prefix = (
-                f"{_escape_latex(r['partition_label'])} & {ds_s} & {clf_s} & "
+                f"{split_s} & {ds_s} & {clf_s} & "
                 f"{r['train_acc_mean']:.4f} & {r['val_acc_mean']:.4f} & "
-                f"{r['test_acc_mean']:.4f}$\\pm${r['test_acc_std']:.4f} & "
+                f"{te_cell} & "
                 f"{r['test_f1_mean']:.3f} & {r['test_roc_auc_mean']:.3f} & {t_str}"
             )
             if agr_col is not None:
-                agr_str = _escape_latex(str(r[agr_col])) if pd.notna(r.get(agr_col)) else "--"
+                agr_raw = str(r[agr_col]) if pd.notna(r.get(agr_col)) else "--"
+                agr_str = "1/3$^*$" if agr_raw == "1/3*" else _escape_latex(agr_raw)
                 app_tex.append(f"{row_prefix} & {agr_str} & \\texttt{{{params_short}}} \\\\")
             else:
                 app_tex.append(f"{row_prefix} & \\texttt{{{params_short}}} \\\\")

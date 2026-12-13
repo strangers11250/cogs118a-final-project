@@ -7,10 +7,10 @@ Empirical evaluation of five supervised binary classification families (Random F
 | Location | Contents |
 | :--- | :--- |
 | [`paper/`](paper/) | **Paper (NeurIPS 2023 LaTeX):** [`paper/main.tex`](paper/main.tex), [`paper/references.bib`](paper/references.bib), style file, and [`paper/figures/`](paper/figures/) (`v2_natural/` and `v2_balanced/`) |
-| [`src/`](src/) | **Implementation:** deduplicating data loader (`"?"` $\to$ `NaN`), leak-free preprocessing pipelines, classifier factories, $n=100$ overfitting sanity check, nested 5-fold CV runner, and publication plotting |
+| [`src/`](src/) | **Implementation:** deduplicating data loader (`"?"` $\to$ `NaN`), leak-free preprocessing pipelines, classifier factories, $n=100$ overfitting sanity check, repeated hold-out + inner 5-fold CV runner, reproducible statistical tests (`stats_tests.py`), and publication plotting |
 | [`configs/`](configs/) | **Configurations:** [`experiment.yaml`](configs/experiment.yaml), [`hyperparameters.yaml`](configs/hyperparameters.yaml), [`datasets.yaml`](configs/datasets.yaml) (`v2_natural`), and [`datasets_balanced_5k.yaml`](configs/datasets_balanced_5k.yaml) (`v2_balanced`) |
 | [`docs/`](docs/) | **Documentation:** [`vscode_latex_guide.md`](docs/vscode_latex_guide.md) (VS Code + LaTeX Workshop setup) |
-| [`results/`](results/) | **Outputs:** V2 natural-distribution results in `results/v2_natural/` and V2 balanced 50/50 (`N <= 5,000`) results in `results/v2_balanced/` (`sanity_check.csv`, `raw_trials.csv`, `cv_grid_results.csv`, `summary_metrics.csv`, `tables/`, `figures/`) |
+| [`results/`](results/) | **Outputs:** V2 natural-distribution results in `results/v2_natural/` and V2 balanced 50/50 (`N <= 5,000`) results in `results/v2_balanced/` (`sanity_check.csv`, `raw_trials.csv`, `cv_grid_results.csv`, `summary_metrics.csv`, `stats_tests.csv`, `tables/`, `figures/`) |
 | [`tests/`](tests/) | **Tests:** configuration, deduplication, missing-token normalization, target binarization, and plotting verification suite (`pytest`) |
 
 ## Setup
@@ -32,6 +32,7 @@ Verify setup, run the $20/20$ overfitting sanity check, and execute the pipeline
 pytest
 python -m src.sanity_check --results-dir results/v2_natural
 python -m src.run_experiments
+python -m src.stats_tests --results-dir results/v2_natural
 python -m src.plot_results
 ```
 
@@ -74,6 +75,8 @@ python -m src.run_experiments \
   --datasets-config configs/datasets_balanced_5k.yaml \
   --results-dir results/v2_balanced \
   --balanced --max-samples 5000
+
+python -m src.stats_tests --results-dir results/v2_balanced
 
 python -m src.plot_results \
   --results-dir results/v2_balanced \
