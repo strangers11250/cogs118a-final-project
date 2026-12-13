@@ -1,7 +1,16 @@
 # Global experimental protocol configuration
 project_name: "COGS 118A Final Project - Empirical Supervised Learning Benchmark"
 
-testing: false  # Set to True to run a quick test of the pipeline with a single dataset, classifier, and trial
+testing: false  # Set to true for a fast 3-fold / 2,500-row smoke test
+
+# Dataset & output preset (switch between natural full run and balanced 50/50 5k run here):
+#   Natural full run:  datasets_config: "configs/datasets.yaml",             results_dir: "results",             paper_figures_dir: "paper/figures",             balance_classes: false, max_samples: null
+#   Balanced 50/50 5k: datasets_config: "configs/datasets_balanced_5k.yaml", results_dir: "results/balanced_5k", paper_figures_dir: "paper/figures/balanced_5k", balance_classes: true,  max_samples: 5000
+datasets_config: "configs/datasets.yaml"
+results_dir: "results"
+paper_figures_dir: "paper/figures"
+balance_classes: false
+max_samples: null
 
 # Outer train/test split proportions (20/80, 50/50, 80/20 required by syllabus)
 train_partitions:

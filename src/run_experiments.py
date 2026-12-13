@@ -11,6 +11,7 @@ from __future__ import annotations
 import argparse
 import json
 import time
+from pathlib import Path
 from typing import Any
 
 import numpy as np
@@ -19,7 +20,7 @@ from sklearn.metrics import accuracy_score, f1_score, roc_auc_score
 from sklearn.model_selection import GridSearchCV, StratifiedKFold, train_test_split
 from threadpoolctl import threadpool_limits
 
-from src.config import load_all_configs
+from src.config import PROJECT_ROOT, load_all_configs, load_yaml
 from src.data_loader import load_binary_dataset
 from src.models import build_pipeline_and_grid
 from src.preprocessing import build_preprocessor
@@ -105,27 +106,66 @@ def build_summary_table(raw_df: pd.DataFrame) -> pd.DataFrame:
     return agg_df
 
 
+def _balance_binary_dataset(
+    X: pd.DataFrame,
+    y: np.ndarray,
+    max_samples: int | None,
+    random_state: int,
+) -> tuple[pd.DataFrame, np.ndarray]:
+    """Draw an exact 50/50 balanced subset of 0s and 1s (capped at max_samples total)."""
+    rng = np.random.default_rng(random_state)
+    idx_neg = np.flatnonzero(y == 0)
+    idx_pos = np.flatnonzero(y == 1)
+    per_class = min(len(idx_neg), len(idx_pos))
+    if max_samples is not None:
+        per_class = min(per_class, int(max_samples) // 2)
+    sel_neg = rng.choice(idx_neg, size=per_class, replace=False)
+    sel_pos = rng.choice(idx_pos, size=per_class, replace=False)
+    sel = np.concatenate([sel_neg, sel_pos])
+    rng.shuffle(sel)
+    return X.iloc[sel].reset_index(drop=True), y[sel]
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Run COGS 118A nested CV benchmark.")
     parser.add_argument("--fresh", action="store_true", help="Ignore existing checkpoint CSVs and start fresh.")
+    parser.add_argument("--datasets-config", type=str, default=None, help="Optional alternate datasets YAML path.")
+    parser.add_argument("--results-dir", type=str, default=None, help="Optional output directory for result CSVs.")
+    parser.add_argument("--balanced", action="store_true", help="Draw an exact 50/50 balanced subset of 0s and 1s.")
+    parser.add_argument("--max-samples", type=int, default=None, help="Optional max total rows per dataset.")
     args, _ = parser.parse_known_args()
 
     env, experiment_cfg, hyperparams_cfg, datasets_cfg = load_all_configs()
+    ds_cfg_rel = args.datasets_config or experiment_cfg.get("datasets_config")
+    if ds_cfg_rel:
+        ds_path = Path(ds_cfg_rel)
+        if not ds_path.is_absolute():
+            ds_path = PROJECT_ROOT / ds_path
+        datasets_cfg = load_yaml(ds_path)
+
+    res_cfg_rel = args.results_dir or experiment_cfg.get("results_dir")
+    results_dir = Path(res_cfg_rel) if res_cfg_rel else env.results_dir
+    if not results_dir.is_absolute():
+        results_dir = PROJECT_ROOT / results_dir
+
+    balanced_mode = bool(args.balanced or experiment_cfg.get("balance_classes", False))
+    global_max_samples = args.max_samples if args.max_samples is not None else experiment_cfg.get("max_samples")
+
     testing_mode = bool(experiment_cfg.get("testing", False))
     cv_cfg = experiment_cfg.get("cross_validation", {})
     n_splits = 3 if testing_mode else int(cv_cfg.get("n_splits", 5))
 
-    env.results_dir.mkdir(parents=True, exist_ok=True)
-    raw_trials_path = env.results_dir / "raw_trials.csv"
-    cv_grid_path = env.results_dir / "cv_grid_results.csv"
-    summary_path = env.results_dir / "summary_metrics.csv"
+    results_dir.mkdir(parents=True, exist_ok=True)
+    raw_trials_path = results_dir / "raw_trials.csv"
+    cv_grid_path = results_dir / "cv_grid_results.csv"
+    summary_path = results_dir / "summary_metrics.csv"
 
     print(f"Loaded project: {experiment_cfg['project_name']}")
-    print(f"Testing mode: {testing_mode} (inner CV folds={n_splits})")
+    print(f"Testing mode: {testing_mode} (inner CV folds={n_splits}) | Balanced 50/50: {balanced_mode} | Max samples: {global_max_samples}")
     print(f"Active classifiers ({len(experiment_cfg['active_classifiers'])}): {experiment_cfg['active_classifiers']}")
     print(f"Active datasets ({len(experiment_cfg['active_datasets'])}): {experiment_cfg['active_datasets']}")
     print(f"Partitions: {experiment_cfg['train_partitions']} | Seeds: {experiment_cfg['trial_seeds']}")
-    print(f"Runtime N_JOBS={env.n_jobs} | Exporting to: {env.results_dir}")
+    print(f"Runtime N_JOBS={env.n_jobs} | Exporting to: {results_dir}")
 
     trial_rows: list[dict[str, Any]] = []
     cv_rows: list[dict[str, Any]] = []
@@ -170,9 +210,15 @@ def main() -> None:
                 dataset_display = dataset_cfg.get("display_name", dataset_key)
                 X, y = load_binary_dataset(dataset_key, dataset_cfg, env.data_dir, random_state=random_seed)
 
-                # Optional subsampling in testing mode (or if max_samples is set in datasets.yaml)
-                max_samples = 2500 if testing_mode else dataset_cfg.get("max_samples")
-                if max_samples and len(X) > int(max_samples):
+                # Balance 50/50 if requested, or apply optional stratified max_samples cap
+                max_samples = (
+                    2500
+                    if testing_mode
+                    else (global_max_samples if global_max_samples is not None else dataset_cfg.get("max_samples"))
+                )
+                if balanced_mode:
+                    X, y = _balance_binary_dataset(X, y, max_samples=max_samples, random_state=random_seed)
+                elif max_samples and len(X) > int(max_samples):
                     X, _, y, _ = train_test_split(
                         X, y, train_size=int(max_samples), random_state=random_seed, stratify=y
                     )

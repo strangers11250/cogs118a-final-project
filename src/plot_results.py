@@ -7,6 +7,7 @@ plus CSV/Markdown/NeurIPS-booktabs LaTeX tables in results/tables/.
 
 from __future__ import annotations
 
+import argparse
 from pathlib import Path
 
 import matplotlib.pyplot as plt
@@ -14,7 +15,7 @@ import numpy as np
 import pandas as pd
 import seaborn as sns
 
-from src.config import load_all_configs
+from src.config import PROJECT_ROOT, load_all_configs
 from src.run_experiments import build_summary_table
 
 sns.set_theme(style="whitegrid", context="paper", font_scale=1.15)
@@ -499,15 +500,30 @@ def generate_all_outputs(
 
 
 def main() -> None:
-    env, _, _, _ = load_all_configs()
-    figure_dirs = [env.results_dir / "figures", env.paper_figures_dir]
-    generate_all_outputs(env.results_dir, figure_dirs)
+    parser = argparse.ArgumentParser(description="Generate COGS 118A figures and LaTeX tables.")
+    parser.add_argument("--results-dir", type=str, default=None, help="Directory containing exported CSVs.")
+    parser.add_argument("--paper-figures-dir", type=str, default=None, help="Optional extra figure output dir.")
+    args, _ = parser.parse_known_args()
+
+    env, experiment_cfg, _, _ = load_all_configs()
+    res_cfg_rel = args.results_dir or experiment_cfg.get("results_dir")
+    results_dir = Path(res_cfg_rel) if res_cfg_rel else env.results_dir
+    if not results_dir.is_absolute():
+        results_dir = PROJECT_ROOT / results_dir
+
+    fig_cfg_rel = args.paper_figures_dir or experiment_cfg.get("paper_figures_dir")
+    paper_fig_dir = Path(fig_cfg_rel) if fig_cfg_rel else env.paper_figures_dir
+    if not paper_fig_dir.is_absolute():
+        paper_fig_dir = PROJECT_ROOT / paper_fig_dir
+
+    figure_dirs = [results_dir / "figures", paper_fig_dir]
+    generate_all_outputs(results_dir, figure_dirs)
 
     print("Generated figures (.pdf + .png):")
-    for f in sorted((env.results_dir / "figures").glob("*.png")):
+    for f in sorted((results_dir / "figures").glob("*.png")):
         print(f"  - {f}")
     print("Generated tables (.csv, .md, .tex):")
-    for t in sorted((env.results_dir / "tables").glob("table_*")):
+    for t in sorted((results_dir / "tables").glob("table_*")):
         print(f"  - {t}")
 
 
