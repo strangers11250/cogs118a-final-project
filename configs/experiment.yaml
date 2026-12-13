@@ -1,7 +1,7 @@
 # Global experimental protocol configuration
 project_name: "COGS 118A Final Project - Empirical Supervised Learning Benchmark"
 
-testing: true
+testing: false  # Set to True to run a quick test of the pipeline with a single dataset, classifier, and trial
 
 # Outer train/test split proportions (20/80, 50/50, 80/20 required by syllabus)
 train_partitions:

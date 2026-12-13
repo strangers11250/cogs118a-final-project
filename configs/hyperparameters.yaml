@@ -35,9 +35,10 @@ classifiers:
   svm_rbf:
     display_name: "SVM (RBF Kernel)"
     enabled: true
+    max_samples: 10000
     fixed_params:
       kernel: "rbf"
-      cache_size: 1000
+      cache_size: 200
     param_grid:
       C: [0.01, 0.1, 1.0, 10.0, 100.0]
       gamma: ["scale", 0.0001, 0.001, 0.01, 0.1, 1.0]
@@ -52,9 +53,10 @@ classifiers:
       activation: "relu"
       solver: "adam"
       batch_size: "auto"
-      max_iter: 200
+      max_iter: 250
       early_stopping: true
-      n_iter_no_change: 15
+      validation_fraction: 0.15
+      n_iter_no_change: 20
     param_grid:
       # Syllabus explicitly recommends testing up to 3 layers and wider hidden units
       hidden_layer_sizes:

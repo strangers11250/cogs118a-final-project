@@ -8,6 +8,7 @@ Exports three plotting-ready files under results/:
 
 from __future__ import annotations
 
+import argparse
 import json
 import time
 from typing import Any
@@ -105,6 +106,10 @@ def build_summary_table(raw_df: pd.DataFrame) -> pd.DataFrame:
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser(description="Run COGS 118A nested CV benchmark.")
+    parser.add_argument("--fresh", action="store_true", help="Ignore existing checkpoint CSVs and start fresh.")
+    args, _ = parser.parse_known_args()
+
     env, experiment_cfg, hyperparams_cfg, datasets_cfg = load_all_configs()
     testing_mode = bool(experiment_cfg.get("testing", False))
     cv_cfg = experiment_cfg.get("cross_validation", {})
@@ -124,6 +129,38 @@ def main() -> None:
 
     trial_rows: list[dict[str, Any]] = []
     cv_rows: list[dict[str, Any]] = []
+    completed_keys: set[tuple[int, str, float, str]] = set()
+
+    if not args.fresh and raw_trials_path.exists() and cv_grid_path.exists():
+        prev_raw = pd.read_csv(raw_trials_path)
+        if not prev_raw.empty and "testing_mode" in prev_raw.columns:
+            if bool(prev_raw["testing_mode"].iloc[0]) == testing_mode:
+                prev_cv = pd.read_csv(cv_grid_path)
+                active_ds = set(experiment_cfg["active_datasets"])
+                active_clf = set(experiment_cfg["active_classifiers"])
+                active_seeds = set(experiment_cfg["trial_seeds"])
+                active_parts = {round(float(p), 4) for p in experiment_cfg["train_partitions"]}
+
+                prev_raw = prev_raw[
+                    prev_raw["seed"].isin(active_seeds)
+                    & prev_raw["dataset"].isin(active_ds)
+                    & prev_raw["partition"].round(4).isin(active_parts)
+                    & prev_raw["classifier"].isin(active_clf)
+                ]
+                prev_cv = prev_cv[
+                    prev_cv["seed"].isin(active_seeds)
+                    & prev_cv["dataset"].isin(active_ds)
+                    & prev_cv["partition"].round(4).isin(active_parts)
+                    & prev_cv["classifier"].isin(active_clf)
+                ]
+                trial_rows = prev_raw.to_dict(orient="records")
+                cv_rows = prev_cv.to_dict(orient="records")
+                completed_keys = {
+                    (int(r["seed"]), str(r["dataset"]), round(float(r["partition"]), 4), str(r["classifier"]))
+                    for r in trial_rows
+                }
+                if completed_keys:
+                    print(f"Resuming from checkpoint: {len(completed_keys)} runs already completed.")
 
     with threadpool_limits(limits=1):
         for trial_idx, random_seed in enumerate(experiment_cfg["trial_seeds"], start=1):
@@ -155,11 +192,28 @@ def main() -> None:
                     )
 
                     for classifier_key in experiment_cfg["active_classifiers"]:
+                        run_key = (int(random_seed), dataset_key, round(float(train_partition), 4), classifier_key)
+                        if run_key in completed_keys:
+                            print(f"  [{dataset_key} | {part_label}] {classifier_key:19s} ... [cached checkpoint]")
+                            continue
+
                         clf_cfg = hyperparams_cfg[classifier_key]
                         clf_display = clf_cfg.get("display_name", classifier_key)
                         t0 = time.perf_counter()
+
+                        X_train_fit, y_train_fit = X_train, y_train
+                        clf_max_samples = clf_cfg.get("max_samples")
+                        if not testing_mode and clf_max_samples and len(X_train_fit) > int(clf_max_samples):
+                            X_train_fit, _, y_train_fit, _ = train_test_split(
+                                X_train,
+                                y_train,
+                                train_size=int(clf_max_samples),
+                                random_state=random_seed,
+                                stratify=y_train,
+                            )
+
                         print(
-                            f"  [{dataset_key} | {part_label}] {classifier_key:19s} ...",
+                            f"  [{dataset_key} | {part_label} | n_tr={len(X_train_fit)}] {classifier_key:19s} ...",
                             end=" ",
                             flush=True,
                         )
@@ -183,17 +237,18 @@ def main() -> None:
                             refit=True,
                             return_train_score=True,
                             n_jobs=env.n_jobs,
+                            pre_dispatch="2*n_jobs",
                         )
-                        search.fit(X_train, y_train)
+                        search.fit(X_train_fit, y_train_fit)
 
                         best_est = search.best_estimator_
-                        y_pred_train = best_est.predict(X_train)
+                        y_pred_train = best_est.predict(X_train_fit)
                         y_pred_test = best_est.predict(X_test)
 
-                        score_train = float(accuracy_score(y_train, y_pred_train))
+                        score_train = float(accuracy_score(y_train_fit, y_pred_train))
                         score_val = float(search.best_score_)
                         score_test = float(accuracy_score(y_test, y_pred_test))
-                        f1_tr = float(f1_score(y_train, y_pred_train, zero_division=0))
+                        f1_tr = float(f1_score(y_train_fit, y_pred_train, zero_division=0))
                         f1_te = float(f1_score(y_test, y_pred_test, zero_division=0))
 
                         test_scores = _compute_continuous_scores(best_est, X_test)
@@ -255,9 +310,9 @@ def main() -> None:
                                 row[f"param_{pk}"] = json.dumps(pv) if isinstance(pv, list) else pv
                             cv_rows.append(row)
 
-                    # Incremental checkpoint after each (seed, dataset, partition)
-                    pd.DataFrame(trial_rows).to_csv(raw_trials_path, index=False)
-                    pd.DataFrame(cv_rows).to_csv(cv_grid_path, index=False)
+                        # Incremental checkpoint after every individual classifier
+                        pd.DataFrame(trial_rows).to_csv(raw_trials_path, index=False)
+                        pd.DataFrame(cv_rows).to_csv(cv_grid_path, index=False)
 
     raw_df = pd.DataFrame(trial_rows)
     cv_df = pd.DataFrame(cv_rows)

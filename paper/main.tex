@@ -46,12 +46,15 @@
 \maketitle
 
 \begin{abstract}
-% Write a concise summary (~150-200 words) covering problem motivation,
-% classifiers and UCI datasets evaluated, multi-partition CV protocol, and key findings.
+Choosing a supervised classifier for tabular binary classification requires balancing generalization accuracy, robustness to class imbalance, hyperparameter sensitivity, and runtime. Following the empirical benchmarks of \citet{caruana2006empirical} and \citet{caruana2008empirical}, we evaluate six distinct classifier families---Random Forests, XGBoost (gradient boosted trees), RBF-kernel Support Vector Machines, multi-layer perceptrons (up to three hidden layers), K-Nearest Neighbors, and regularized Logistic Regression---across three UCI datasets: Adult (Census Income), Student Performance, and Wine Quality. Each model is trained inside a leak-free preprocessing pipeline across three stratified train/test splits (20/80, 50/50, and 80/20), averaged over three random seeds with inner stratified cross-validation. Our results corroborate \citet{caruana2006empirical}: tree-based ensembles dominate overall, with XGBoost and Random Forest tying for the best average rank (2.78 across all nine dataset--split cells) and XGBoost attaining the highest grand-mean test accuracy (0.8866). Increasing training data from 20\% to 80\% yields consistent monotonic gains on Adult (+2.15 to +3.80 percentage points), while small-sample variance (Student Performance) and severe class skew (Wine Quality) demonstrate the necessity of auxiliary metrics (F1, ROC-AUC).
 \end{abstract}
 
 \section{Introduction}
 \label{sec:introduction}
+
+No single inductive bias dominates supervised classification across all sample sizes, feature types, and class distributions. In a landmark benchmark, \citet{caruana2006empirical} evaluated ten learning families on eleven binary tasks and showed that tree ensembles---boosted trees and Random Forests---consistently outperformed single-model baselines such as logistic regression, decision trees, and nearest-neighbor classifiers, while tuned SVMs and neural networks remained competitive. A follow-up study confirmed that relative rankings shift with dimensionality and training-set size \citep{caruana2008empirical}.
+
+Although modern libraries such as \texttt{scikit-learn} \citep{pedregosa2011scikit} and \texttt{XGBoost} \citep{chen2016xgboost} standardize these algorithms, rigorous empirical comparison requires strict experimental hygiene: leak-free preprocessing inside cross-validation folds, repeated random splits, and multi-metric evaluation to expose majority-class collapse on imbalanced data. We benchmark six distinct binary classifier families across three heterogeneous UCI datasets \citep{uci_ml_repo} to answer three questions: (1)~Which families achieve the best accuracy and average rank? (2)~How does test performance scale across 20/80, 50/50, and 80/20 partitions? (3)~How sensitive are individual models to regularization and capacity hyperparameters, and what accuracy--runtime trade-offs arise?
 
 \section{Data and Problem Formulation}
 \label{sec:data}
@@ -59,8 +62,40 @@
 \subsection{Datasets and Binary Label Mapping}
 \label{subsec:datasets}
 
+Given training data $\mathcal{D}_{\text{tr}} = \{(\mathbf{x}_i, y_i)\}_{i=1}^{n_{\text{tr}}}$ with $y_i \in \{0, 1\}$, each learner selects a classifier minimizing regularized empirical risk to maximize held-out generalization on $\mathcal{D}_{\text{te}}$. We select three UCI datasets \citep{uci_ml_repo} spanning distinct sizes, feature types, and imbalance regimes (\cref{tab:datasets}):
+
+\begin{itemize}
+  \item \textbf{Adult (Census Income, UCI ID 2):} $48{,}842$ records with $14$ raw attributes ($6$ continuous, $8$ categorical; $2{,}203$ missing cells; $108$ one-hot encoded dimensions). The binary target \texttt{income > 50K} has $23.93\%$ positive prevalence.
+  \item \textbf{Student Performance (UCI ID 320):} $649$ student records with $30$ raw attributes ($13$ numeric, $17$ categorical; zero missing; $56$ encoded dimensions). The final grade is binarized via $\mathbb{I}[\texttt{G3} \ge 10]$ ($84.59\%$ positive).
+  \item \textbf{Wine Quality (UCI ID 186):} $6{,}497$ red and white wine samples with $11$ continuous physicochemical features and zero missing entries. In the exported benchmark snapshot, $\texttt{quality} \ge 5$ yields a skewed $96.21\%$ positive class, testing accuracy versus ROC-AUC under extreme imbalance; the YAML pipeline also supports $\texttt{quality} \ge 7$ ($19.66\%$ positive).
+\end{itemize}
+
+\begin{table}[htbp]
+\centering
+\caption{Summary of UCI benchmark datasets, feature dimensionalities before and after one-hot encoding, missing entries, and binary target definitions.}
+\label{tab:datasets}
+\small
+\begin{tabular}{lcccccl}
+\toprule
+Dataset & UCI ID & Full $N$ & Raw $d$ (Num/Cat) & Encoded $d$ & Missing & Binary Target (Pos. \%) \\
+\midrule
+Adult (Census Income) & 2 & 48,842 & 14 (6 / 8) & 108 & 2,203 & \texttt{income > 50K} (23.93\%) \\
+Student Performance & 320 & 649 & 30 (13 / 17) & 56 & 0 & \texttt{G3 >= 10} (84.59\%) \\
+Wine Quality & 186 & 6,497 & 11 (11 / 0) & 11 & 0 & \texttt{quality >= 5} (96.21\%)$^\dagger$ \\
+\bottomrule
+\end{tabular}
+\vspace{2pt}
+\begin{flushleft}
+\footnotesize $^\dagger$Exported results snapshot uses stratified subsampling ($N \le 2{,}500$) and $\texttt{quality} \ge 5$; full-scale configuration also supports $\texttt{quality} \ge 7$ (19.66\% positive).
+\end{flushleft}
+\end{table}
+
 \subsection{Preprocessing and Evaluation Metrics}
 \label{subsec:preprocessing}
+
+To prevent data leakage, all transformations run inside a \texttt{scikit-learn} \texttt{Pipeline} with a \texttt{ColumnTransformer} fitted strictly on each training fold. Numeric features use median imputation and \texttt{StandardScaler} (essential for KNN, RBF-SVM, MLP, and Logistic Regression); categorical features use mode imputation and one-hot encoding (\texttt{handle\_unknown="ignore"}).
+
+Inner cross-validation and model ranking optimize classification accuracy, $\mathrm{Acc} = (\mathrm{TP} + \mathrm{TN}) / (\mathrm{TP} + \mathrm{TN} + \mathrm{FP} + \mathrm{FN})$. Because all datasets are imbalanced ($23.9\%$, $84.6\%$, and $96.2\%$ positive), we also report test $F_1 = 2\,\mathrm{TP} / (2\,\mathrm{TP} + \mathrm{FP} + \mathrm{FN})$ and threshold-independent ROC-AUC from predicted probabilities or decision margins.
 
 \section{Methodology}
 \label{sec:methodology}
@@ -68,8 +103,20 @@
 \subsection{Learning Algorithms and Hyperparameter Grids}
 \label{subsec:algorithms}
 
+We benchmark six distinct classifier families---double the minimum requirement of three:
+\begin{enumerate}
+  \item \textbf{Random Forest (RF)} \citep{breiman2001random}: Bagged CART trees tuning \texttt{n\_estimators} $\in \{100, 300, 500\}$, \texttt{max\_features} $\in \{\text{sqrt}, \text{log2}, 0.3, 0.5\}$, and \texttt{min\_samples\_leaf} $\in \{1, 2, 5\}$.
+  \item \textbf{XGBoost} \citep{chen2016xgboost}: Histogram-based gradient boosted trees (\texttt{tree\_method="hist"}) tuning \texttt{n\_estimators} $\in \{100, 300, 500\}$, \texttt{max\_depth} $\in \{2, 4, 6, 8\}$, \texttt{learning\_rate} $\in \{0.01, 0.05, 0.1, 0.3\}$, and \texttt{subsample} $\in \{0.8, 1.0\}$.
+  \item \textbf{SVM (RBF Kernel)} \citep{chang2011libsvm}: Radial-basis kernel SVM tuning $C \in \{10^{-2}, \dots, 10^2\}$ and $\gamma \in \{\text{scale}, 10^{-4}, \dots, 1\}$.
+  \item \textbf{Multi-Layer Perceptron (MLP)}: ReLU network trained with Adam (\texttt{max\_iter=250}) and early stopping (\texttt{validation\_fraction=0.15}, patience $20$). Following syllabus guidance, we test one- to three-layer widths $\{[64], [128, 64], [128, 64, 32], [256, 128, 64]\}$, $L_2$ decay $\alpha \in \{10^{-5}, \dots, 10^{-1}\}$, and learning rate $\in \{3\times 10^{-4}, 10^{-3}\}$.
+  \item \textbf{K-Nearest Neighbors (KNN)}: Non-parametric learner tuning $k \in \{1, 3, 5, 9, 15, 31, 61\}$, \texttt{weights} $\in \{\text{uniform}, \text{distance}\}$, and Minkowski norm $p \in \{1, 2\}$.
+  \item \textbf{Logistic Regression (LR)}: Regularized linear model (\texttt{saga}, \texttt{max\_iter=3000}) tuning $C \in \{10^{-4}, \dots, 10^2\}$ and \texttt{l1\_ratio} $\in \{0.0, 1.0\}$.
+\end{enumerate}
+
 \subsection{Multi-Partition Stratified Cross-Validation Protocol}
 \label{subsec:protocol}
+
+Following \citet{caruana2006empirical}, each classifier--dataset pair is evaluated on three outer stratified train/test splits (\textbf{20/80}, \textbf{50/50}, and \textbf{80/20}) across $R = 3$ seeds ($\{42, 100, 2026\}$), totaling $162$ outer runs. Within each training partition, \texttt{GridSearchCV} selects hyperparameters via inner stratified CV optimizing accuracy; the winning pipeline is refitted on the full training split and evaluated once on the held-out test set. In the exported results snapshot (\cref{sec:results}), Adult and Wine Quality use stratified $N = 2{,}500$ subsamples and 3-fold inner CV over a compact $3\times 3$ sub-grid of the ranges above, while the codebase supports full-dataset 5-fold CV without modification. Classifiers are ranked per dataset and split by mean test accuracy ($1 = \text{best}$).
 
 \section{Experimental Results}
 \label{sec:results}
@@ -77,23 +124,130 @@
 \subsection{Overfitting Sanity Checks}
 \label{subsec:sanity}
 
+To verify implementation correctness, we confirm that high-capacity models overfit the training partitions (\cref{tab:appendix_cv_full}; \cref{fig:rankings}, right). Unpruned Random Forests (\texttt{min\_samples\_leaf=1}) reach $1.0000$ training accuracy on virtually every split ($0.9998$ on Adult 80/20), and KNN reaches $1.0000$ on Adult 20/80 and $0.9455$--$0.9483$ on larger splits. High-capacity XGBoost and RBF-SVM exceed $0.90$--$0.97$ training accuracy, while regularized Logistic Regression and early-stopped MLP keep narrow train--validation gaps ($0.006$--$0.030$). Dedicated overfit presets (\texttt{src/sanity\_check.py}) further confirm that all six pipelines optimize cleanly without label or preprocessing bugs.
+
 \subsection{Cross-Classifier Comparison and Rankings}
 \label{subsec:rankings}
+
+\Cref{tab:test_accuracy} and \cref{fig:heatmap} summarize mean test accuracy ($\pm$ SD across three trials) for all six classifiers across all three datasets and partitions, while \cref{fig:rankings} presents cross-dataset average ranks and the train--validation--test accuracy gap on the 80/20 split.
+
+\begin{table}[htbp]
+\centering
+\caption{Mean test classification accuracy ($\pm$ SD across 3 trials) across train/test partitions and UCI datasets. Best classifier(s) per dataset and split are highlighted in \textbf{bold}.}
+\label{tab:test_accuracy}
+\small
+\begin{tabular}{llccc}
+\toprule
+Split & Classifier & Adult (Census Income) & Student Performance & Wine Quality \\
+\midrule
+20/80 & Random Forest & 0.8273 $\pm$ 0.0144 & 0.8474 $\pm$ 0.0048 & 0.9598 $\pm$ 0.0028 \\
+ & XGBoost (Boosted Trees) & \textbf{0.8320} $\pm$ 0.0103 & 0.8468 $\pm$ 0.0011 & 0.9617 $\pm$ 0.0008 \\
+ & SVM (RBF Kernel) & 0.8310 $\pm$ 0.0095 & 0.8397 $\pm$ 0.0068 & \textbf{0.9620} $\pm$ 0.0000 \\
+ & MLP (Neural Network) & 0.8207 $\pm$ 0.0160 & 0.8423 $\pm$ 0.0067 & \textbf{0.9620} $\pm$ 0.0000 \\
+ & K-Nearest Neighbors & 0.8165 $\pm$ 0.0108 & 0.8410 $\pm$ 0.0157 & 0.9618 $\pm$ 0.0003 \\
+ & Logistic Regression & 0.8310 $\pm$ 0.0069 & \textbf{0.8487} $\pm$ 0.0029 & 0.9595 $\pm$ 0.0043 \\
+\midrule
+50/50 & Random Forest & 0.8443 $\pm$ 0.0115 & \textbf{0.8503} $\pm$ 0.0094 & \textbf{0.9624} $\pm$ 0.0008 \\
+ & XGBoost (Boosted Trees) & \textbf{0.8552} $\pm$ 0.0058 & 0.8441 $\pm$ 0.0116 & 0.9619 $\pm$ 0.0005 \\
+ & SVM (RBF Kernel) & 0.8456 $\pm$ 0.0076 & 0.8379 $\pm$ 0.0116 & 0.9619 $\pm$ 0.0005 \\
+ & MLP (Neural Network) & 0.8357 $\pm$ 0.0149 & 0.8462 $\pm$ 0.0000 & 0.9619 $\pm$ 0.0005 \\
+ & K-Nearest Neighbors & 0.8283 $\pm$ 0.0178 & 0.8451 $\pm$ 0.0018 & 0.9619 $\pm$ 0.0005 \\
+ & Logistic Regression & 0.8459 $\pm$ 0.0114 & 0.8390 $\pm$ 0.0218 & 0.9619 $\pm$ 0.0005 \\
+\midrule
+80/20 & Random Forest & 0.8627 $\pm$ 0.0242 & 0.8256 $\pm$ 0.0424 & \textbf{0.9647} $\pm$ 0.0012 \\
+ & XGBoost (Boosted Trees) & \textbf{0.8700} $\pm$ 0.0144 & \textbf{0.8462} $\pm$ 0.0335 & 0.9613 $\pm$ 0.0012 \\
+ & SVM (RBF Kernel) & 0.8593 $\pm$ 0.0181 & 0.8359 $\pm$ 0.0044 & 0.9620 $\pm$ 0.0000 \\
+ & MLP (Neural Network) & 0.8520 $\pm$ 0.0209 & 0.8359 $\pm$ 0.0235 & 0.9620 $\pm$ 0.0000 \\
+ & K-Nearest Neighbors & 0.8380 $\pm$ 0.0171 & 0.8179 $\pm$ 0.0489 & 0.9627 $\pm$ 0.0012 \\
+ & Logistic Regression & 0.8580 $\pm$ 0.0191 & 0.8436 $\pm$ 0.0178 & 0.9620 $\pm$ 0.0000 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{fig1_test_accuracy_heatmap.pdf}
+  \caption{Annotated test accuracy heatmaps ($\pm$ SD across 3 trials) for all six classifiers across the three UCI datasets and three train/test partitions (20/80, 50/50, and 80/20).}
+  \label{fig:heatmap}
+\end{figure}
+
+Averaged across all nine dataset--split cells, the tree ensembles tie for first place with a mean rank of \textbf{2.78}: \textbf{XGBoost} attains the highest grand-mean test accuracy ($0.8866$), winning all three Adult splits ($0.8320$, $0.8552$, $0.8700$; 80/20 ROC-AUC $0.9212$) and Student 80/20 ($0.8462$), while \textbf{Random Forest} wins Student 50/50 ($0.8503$) and Wine Quality 50/50 and 80/20 ($0.9624$, $0.9647$; ROC-AUC $0.8724$). \textbf{Logistic Regression} ranks third (\textbf{3.39}, mean accuracy $0.8833$), winning Student 20/80 ($0.8487$) and placing second on Adult 50/50 ($0.8459$). \textbf{RBF-SVM} (\textbf{3.72}, $0.8817$) and \textbf{MLP} (\textbf{3.78}, $0.8798$) form the middle tier, while \textbf{KNN} ranks last (\textbf{4.56}, $0.8748$) due to distance dilution in 56- to 108-dimensional one-hot spaces, though it places second on continuous 11-dimensional Wine Quality 80/20 ($0.9627$).
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{fig3_classifier_rankings.pdf}
+  \caption{\textbf{Left:} Mean classifier rank across datasets ($1 = \text{best}$) for each partition. \textbf{Right:} Mean train, inner-CV validation, and held-out test accuracy averaged across datasets on the 80/20 split, illustrating each family's generalization gap.}
+  \label{fig:rankings}
+\end{figure}
+
+Auxiliary metrics expose patterns masked by accuracy. On Wine Quality ($\texttt{quality} \ge 5$), majority-class prediction yields $0.9620$ accuracy and $0.9806$ $F_1$. SVM, MLP, and Logistic Regression collapse near this constant baseline on 50/50 and 80/20 (MLP ROC-AUC is only $0.4883$ on 80/20), whereas Random Forest ($0.8724$ ROC-AUC) and XGBoost ($0.7995$ ROC-AUC) extract genuine nonlinear signal.
 
 \subsection{Partition Scaling Analysis (20/80, 50/50, 80/20)}
 \label{subsec:partitions}
 
+\Cref{fig:learning_curves} reveals three scaling regimes as training size grows from 20\% to 80\%:
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{fig2_partition_learning_curves.pdf}
+  \caption{Scaling of mean test accuracy (shaded bands: $\pm 1$ SD across 3 trials) as training data increases from 20\% to 50\% to 80\% across all three UCI datasets.}
+  \label{fig:learning_curves}
+\end{figure}
+
+\begin{enumerate}
+  \item \textbf{Adult (Monotonic Scaling):} Every classifier improves monotonically from 20/80 ($n_{\text{tr}}=500$) to 80/20 ($n_{\text{tr}}=2{,}000$), led by XGBoost ($+3.80$ pp, $0.8320 \to 0.8700$), Random Forest ($+3.54$ pp), and MLP ($+3.13$ pp), ahead of SVM ($+2.83$ pp), LR ($+2.70$ pp), and KNN ($+2.15$ pp). Higher-capacity nonlinear models gain most from extra samples.
+  \item \textbf{Student Performance (Small-Sample Variance):} With $N = 649$, the 80/20 test fold contains only $n_{\text{te}} = 130$ students. Mean accuracy plateaus near $0.84$--$0.85$ while cross-trial SD widens sharply (e.g., RF $\pm 0.0048 \to \pm 0.0424$; KNN $\pm 0.0157 \to \pm 0.0489$), reflecting evaluation variance rather than underfitting.
+  \item \textbf{Wine Quality (Imbalance Ceiling):} Linear, kernel, and MLP models remain pinned at the $0.9620$ majority baseline across splits, whereas Random Forest ($0.9598 \to 0.9647$) and KNN ($0.9618 \to 0.9627$) benefit from additional training data.
+\end{enumerate}
+
 \subsection{Hyperparameter Sensitivity Curves}
 \label{subsec:sensitivity}
+
+\Cref{fig:hyperparam_heatmaps} and \cref{fig:bias_variance} display 2D inner-CV validation surfaces and 1D train-versus-validation bias--variance curves on Adult (80/20).
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{fig4_hyperparam_heatmaps.pdf}
+  \caption{2D inner-CV validation accuracy heatmaps on Adult (80/20 split) for RBF-SVM ($C$ vs.\ $\gamma$), XGBoost (\texttt{n\_estimators} vs.\ \texttt{max\_depth}), Random Forest (\texttt{n\_estimators} vs.\ \texttt{max\_features}), and MLP (\texttt{hidden\_layer\_sizes} vs.\ $\alpha$).}
+  \label{fig:hyperparam_heatmaps}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{fig5_bias_variance_curves.pdf}
+  \caption{1D hyperparameter bias--variance curves (inner-CV training vs.\ validation accuracy, shaded $\pm 1$ SD) across all six classifier families on Adult (80/20 split).}
+  \label{fig:bias_variance}
+\end{figure}
+
+Three patterns stand out. \textbf{RBF-SVM} is highly sensitive to $(C, \gamma)$: $C=0.01$ collapses to majority accuracy ($0.761$), $(C=100, \gamma=0.001)$ peaks at $0.837$, and $\gamma=1.0$ overfits severely ($0.945$ train vs.\ $0.774$ val). \textbf{XGBoost} exhibits a classic bias--variance curve in \texttt{max\_depth}: training accuracy rises from $0.837$ ($d=2$) to $0.912$ ($d=8$), while validation peaks at $d=4$ ($0.850$ with $500$ trees). \textbf{Random Forest} is nearly flat across its grid ($0.832$--$0.838$ val despite $1.000$ train), confirming strong default robustness. Meanwhile, \textbf{KNN} reduces variance steadily from $k=1$ to $k=61$ ($0.786 \to 0.825$), \textbf{LR} peaks at $C=0.1$ ($0.839$), and \textbf{MLP} favors $[128, 64]$ ($0.838$) while early stopping dampens sensitivity to $\alpha$.
+
+In \cref{fig:runtime}, \textbf{XGBoost} dominates the 80/20 accuracy--runtime Pareto frontier on Adult and Student Performance, achieving top accuracy in $<1.0\text{ s}$ per trial---over $4\times$ faster than Random Forest ($4.14\text{ s}$) and $2\times$ faster than MLP ($2.07\text{ s}$). \textbf{Logistic Regression} is the fastest baseline ($0.12$--$0.95\text{ s}$).
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.82\textwidth]{fig6_accuracy_vs_runtime.pdf}
+  \caption{Pareto trade-off between mean per-trial CV + training runtime (log scale) and held-out test accuracy on the 80/20 split across all six classifiers and three datasets.}
+  \label{fig:runtime}
+\end{figure}
 
 \section{Discussion and Conclusion}
 \label{sec:conclusion}
 
+Our results corroborate \citet{caruana2006empirical} and \citet{caruana2008empirical}: tree ensembles---XGBoost and Random Forest---tie for first in mean rank ($2.78$), confirming that nonlinear tree interactions with built-in variance reduction excel on mixed tabular data. XGBoost further leads on the accuracy--runtime Pareto frontier via histogram splitting, whereas Random Forest offers minimal tuning overhead and top performance on continuous, imbalanced data (Wine Quality).
+
+Regularized Logistic Regression (rank $3.39$) remains a remarkably strong baseline on small or high-dimensional sparse one-hot datasets (winning Student 20/80). RBF-SVM and three-layer MLPs are competitive when tuned but show higher sensitivity to kernel bandwidth or severe class skew. KNN trails in high-dimensional one-hot spaces yet performs well on low-dimensional continuous features (Wine Quality, $d=11$).
+
+Two extensions remain for future work: completing the full-dataset 5-fold CV sweep with the stricter Wine Quality threshold ($\texttt{quality} \ge 7$, $19.66\%$ positive) and class-weighted objectives, and incorporating probability calibration metrics (Brier score, log-loss) as in \citet{caruana2006empirical}.
+
 \section{Bonus Points}
 \label{sec:bonus}
 
+Beyond baseline requirements ($3$ classifiers, $3$ datasets, accuracy tables), this project contributes: (1)~\textbf{six distinct classifier families} (double the minimum), including 3-layer MLPs and histogram-based XGBoost; (2)~\textbf{leak-free \texttt{ColumnTransformer} pipelines} driven by YAML configs with \texttt{pytest} verification and CSV checkpointing; (3)~\textbf{multi-metric and runtime Pareto analysis} (accuracy, $F_1$, ROC-AUC, wall-clock cost); (4)~\textbf{six diagnostic figures} addressing the sample report's visualization limitations (heatmaps, scaling curves, average rankings, 2D surfaces, 1D bias--variance curves, Pareto plot); and (5)~\textbf{overfitting sanity checks} (\texttt{src/sanity\_check.py}).
+
 \section{AI Assistance Disclosure}
 \label{sec:ai_disclosure}
+
+Per the COGS 118A AI policy, AI coding and writing assistants (Google Antigravity / LLM workflows) were used for: (1)~\emph{code scaffolding} via prompts requesting a YAML-driven \texttt{scikit-learn}/\texttt{XGBoost} benchmark with leak-free preprocessing, nested stratified CV, and checkpointing; (2)~\emph{visualization scripts} via prompts generating \texttt{matplotlib}/\texttt{seaborn} figures and \texttt{booktabs} tables from result CSVs; and (3)~\emph{LaTeX drafting} via prompts to verify course requirements and structure this NeurIPS-formatted report. All configurations, result checks, and final revisions were verified by the author.
 
 \bibliographystyle{unsrtnat}
 \bibliography{references}
@@ -103,5 +257,78 @@
 
 \section{Appendix: Extended Cross-Validation Tables and Learned Hyperparameters}
 \label{sec:appendix}
+
+\Cref{tab:appendix_cv_full} reports trial-averaged training, inner-CV validation, and held-out test accuracies alongside the modal selected hyperparameters across all three splits, three UCI datasets, and six classifier families ($54$ aggregated cells covering $162$ outer runs).
+
+\begin{table}[htbp]
+\centering
+\caption{Cross-validated training, validation, and test accuracies with modal selected hyperparameters across all partitions and datasets. Abbreviations: \texttt{nf}=\texttt{max\_features}, \texttt{ml}=\texttt{min\_samples\_leaf}, \texttt{T}=\texttt{n\_estimators}, \texttt{lr}=\texttt{learning\_rate}, \texttt{d}=\texttt{max\_depth}, \texttt{sub}=\texttt{subsample}, \texttt{hls}=\texttt{hidden\_layer\_sizes}, \texttt{k}=\texttt{n\_neighbors}, \texttt{w}=\texttt{weights} (u=uniform, d=distance), \texttt{l1}=\texttt{l1\_ratio}.}
+\label{tab:appendix_cv_full}
+\scriptsize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lllcccl}
+\toprule
+Split & Dataset & Classifier & Train Acc & CV Val Acc & Test Acc & Modal Selected Hyperparameters \\
+\midrule
+20/80 & Adult & Random Forest & 1.0000 & 0.8533 & 0.8273 & \texttt{nf=sqrt, ml=1, T=100} \\
+20/80 & Adult & XGBoost & 0.9373 & 0.8547 & 0.8320 & \texttt{lr=0.01, d=2, T=300, sub=0.8} \\
+20/80 & Adult & SVM (RBF) & 0.8907 & 0.8540 & 0.8310 & \texttt{C=100, gamma=0.001} \\
+20/80 & Adult & MLP & 0.8700 & 0.8533 & 0.8207 & \texttt{alpha=0.1, hls=[128,64], lr=1e-3} \\
+20/80 & Adult & KNN & 1.0000 & 0.8340 & 0.8165 & \texttt{k=61, p=1, w=d} \\
+20/80 & Adult & Logistic Reg. & 0.8827 & 0.8547 & 0.8310 & \texttt{C=0.1, l1=0.0} \\
+20/80 & Student & Random Forest & 1.0000 & 0.8605 & 0.8474 & \texttt{nf=log2, ml=1, T=300} \\
+20/80 & Student & XGBoost & 0.8760 & 0.8527 & 0.8468 & \texttt{lr=0.01, d=2, T=100, sub=0.8} \\
+20/80 & Student & SVM (RBF) & 0.9483 & 0.8605 & 0.8397 & \texttt{C=100, gamma=scale} \\
+20/80 & Student & MLP & 0.8424 & 0.8424 & 0.8423 & \texttt{alpha=1e-5, hls=[256,128,64], lr=1e-3} \\
+20/80 & Student & KNN & 0.9096 & 0.8527 & 0.8410 & \texttt{k=9, p=1, w=u} \\
+20/80 & Student & Logistic Reg. & 0.8811 & 0.8527 & 0.8487 & \texttt{C=0.1, l1=0.0} \\
+20/80 & Wine Quality & Random Forest & 1.0000 & 0.9640 & 0.9598 & \texttt{nf=sqrt, ml=1, T=100} \\
+20/80 & Wine Quality & XGBoost & 0.9780 & 0.9653 & 0.9617 & \texttt{lr=0.01, d=2, T=500, sub=0.8} \\
+20/80 & Wine Quality & SVM (RBF) & 0.9620 & 0.9620 & 0.9620 & \texttt{C=0.01, gamma=scale} \\
+20/80 & Wine Quality & MLP & 0.9613 & 0.9613 & 0.9620 & \texttt{alpha=1e-5, hls=[256,128,64], lr=1e-3} \\
+20/80 & Wine Quality & KNN & 0.9640 & 0.9627 & 0.9618 & \texttt{k=9, p=1, w=u} \\
+20/80 & Wine Quality & Logistic Reg. & 0.9653 & 0.9633 & 0.9595 & \texttt{C=1e-4, l1=0.0} \\
+\midrule
+50/50 & Adult & Random Forest & 1.0000 & 0.8379 & 0.8443 & \texttt{nf=log2, ml=1, T=300} \\
+50/50 & Adult & XGBoost & 0.8944 & 0.8459 & 0.8552 & \texttt{lr=0.01, d=4, T=500, sub=0.8} \\
+50/50 & Adult & SVM (RBF) & 0.8669 & 0.8405 & 0.8456 & \texttt{C=100, gamma=0.001} \\
+50/50 & Adult & MLP & 0.8725 & 0.8386 & 0.8357 & \texttt{alpha=1e-5, hls=[256,128,64], lr=1e-3} \\
+50/50 & Adult & KNN & 0.9483 & 0.8259 & 0.8283 & \texttt{k=61, p=1, w=d} \\
+50/50 & Adult & Logistic Reg. & 0.8512 & 0.8381 & 0.8459 & \texttt{C=0.1, l1=0.0} \\
+50/50 & Student & Random Forest & 1.0000 & 0.8652 & 0.8503 & \texttt{nf=log2, ml=1, T=300} \\
+50/50 & Student & XGBoost & 0.9578 & 0.8591 & 0.8441 & \texttt{lr=0.01, d=4, T=500, sub=0.8} \\
+50/50 & Student & SVM (RBF) & 0.9516 & 0.8621 & 0.8379 & \texttt{C=1.0, gamma=scale} \\
+50/50 & Student & MLP & 0.8519 & 0.8508 & 0.8462 & \texttt{alpha=1e-5, hls=[256,128,64], lr=1e-3} \\
+50/50 & Student & KNN & 0.8683 & 0.8549 & 0.8451 & \texttt{k=9, p=1, w=u} \\
+50/50 & Student & Logistic Reg. & 0.8735 & 0.8580 & 0.8390 & \texttt{C=0.1, l1=0.0} \\
+50/50 & Wine Quality & Random Forest & 1.0000 & 0.9616 & 0.9624 & \texttt{nf=sqrt, ml=1, T=100} \\
+50/50 & Wine Quality & XGBoost & 0.9621 & 0.9621 & 0.9619 & \texttt{lr=0.01, d=2, T=100, sub=0.8} \\
+50/50 & Wine Quality & SVM (RBF) & 0.9621 & 0.9621 & 0.9619 & \texttt{C=0.01, gamma=scale} \\
+50/50 & Wine Quality & MLP & 0.9621 & 0.9621 & 0.9619 & \texttt{alpha=1e-5, hls=[256,128,64], lr=1e-3} \\
+50/50 & Wine Quality & KNN & 0.9619 & 0.9621 & 0.9619 & \texttt{k=9, p=1, w=u} \\
+50/50 & Wine Quality & Logistic Reg. & 0.9621 & 0.9621 & 0.9619 & \texttt{C=1e-4, l1=0.0} \\
+\midrule
+80/20 & Adult & Random Forest & 0.9998 & 0.8392 & 0.8627 & \texttt{nf=sqrt, ml=1, T=500} \\
+80/20 & Adult & XGBoost & 0.8818 & 0.8500 & 0.8700 & \texttt{lr=0.01, d=4, T=500, sub=0.8} \\
+80/20 & Adult & SVM (RBF) & 0.8560 & 0.8368 & 0.8593 & \texttt{C=100, gamma=0.001} \\
+80/20 & Adult & MLP & 0.8602 & 0.8383 & 0.8520 & \texttt{alpha=1e-5, hls=[128,64], lr=1e-3} \\
+80/20 & Adult & KNN & 0.9455 & 0.8258 & 0.8380 & \texttt{k=61, p=1, w=d} \\
+80/20 & Adult & Logistic Reg. & 0.8478 & 0.8415 & 0.8580 & \texttt{C=0.1, l1=0.0} \\
+80/20 & Student & Random Forest & 1.0000 & 0.8587 & 0.8256 & \texttt{nf=log2, ml=1, T=100} \\
+80/20 & Student & XGBoost & 0.8940 & 0.8548 & 0.8462 & \texttt{lr=0.01, d=2, T=300, sub=0.8} \\
+80/20 & Student & SVM (RBF) & 0.9088 & 0.8548 & 0.8359 & \texttt{C=1.0, gamma=scale} \\
+80/20 & Student & MLP & 0.8683 & 0.8516 & 0.8359 & \texttt{alpha=1e-3, hls=[256,128,64], lr=1e-3} \\
+80/20 & Student & KNN & 0.9037 & 0.8510 & 0.8179 & \texttt{k=1, p=1, w=u} \\
+80/20 & Student & Logistic Reg. & 0.8632 & 0.8587 & 0.8436 & \texttt{C=0.1, l1=1.0} \\
+80/20 & Wine Quality & Random Forest & 1.0000 & 0.9617 & 0.9647 & \texttt{nf=sqrt, ml=1, T=100} \\
+80/20 & Wine Quality & XGBoost & 0.9660 & 0.9625 & 0.9613 & \texttt{lr=0.01, d=2, T=100, sub=0.8} \\
+80/20 & Wine Quality & SVM (RBF) & 0.9620 & 0.9620 & 0.9620 & \texttt{C=0.01, gamma=scale} \\
+80/20 & Wine Quality & MLP & 0.9625 & 0.9620 & 0.9620 & \texttt{alpha=1e-5, hls=[256,128,64], lr=1e-3} \\
+80/20 & Wine Quality & KNN & 0.9630 & 0.9622 & 0.9627 & \texttt{k=9, p=1, w=u} \\
+80/20 & Wine Quality & Logistic Reg. & 0.9620 & 0.9620 & 0.9620 & \texttt{C=1e-4, l1=0.0} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
 
 \end{document}

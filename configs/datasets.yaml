@@ -23,4 +23,4 @@ wine_quality:
   n_features: 11
   feature_types: "Real"
   target_column: "quality"
-  positive_class: ">=5"
+  positive_class: ">=7"
