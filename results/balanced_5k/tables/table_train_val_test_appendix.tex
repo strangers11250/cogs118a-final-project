@@ -1,68 +1,62 @@
-\begin{table}[htbp]
-\centering
-\caption{Cross-validated training, validation, and test accuracies with modal selected hyperparameters across partitions.}
-\label{tab:appendix_cv_full}
-\scriptsize
-\begin{tabular}{lllcccl}
+\begin{tabular}{lllccccccl}
 \toprule
-Split & Dataset & Classifier & Train Acc & CV Val Acc & Test Acc & Selected Hyperparameters \\
+Split & Dataset & Classifier & Train & CV Val & Test $\pm$ SD & F1 & AUC & Time(s) & Modal Hyperparameters \\
 \midrule
-20/80 & Adult (Census Income) & Random Forest & 0.9087 & 0.8140 & 0.8141 & \texttt{{"max\_features": "sqrt", "min\_samples\_leaf": 2, "n\_estimators": 100}} \\
-20/80 & Adult (Census Income) & XGBoost (Boosted Trees) & 0.8987 & 0.8233 & 0.8127 & \texttt{{"learning\_rate": 0.1, "max\_depth": 4, "n\_estimators": 100, "subsample": 0.8}} \\
-20/80 & Adult (Census Income) & SVM (RBF Kernel) & 0.8613 & 0.8100 & 0.8088 & \texttt{{"C": 1.0, "gamma": "scale"}} \\
-20/80 & Adult (Census Income) & MLP (Neural Network) & 0.8473 & 0.8077 & 0.8027 & \texttt{{"alpha": 0.0001, "hidden\_layer\_sizes": [64], "learning\_rate\_init": 0.001}} \\
-20/80 & Adult (Census Income) & K-Nearest Neighbors & 1.0000 & 0.7923 & 0.7841 & \texttt{{"n\_neighbors": 15, "p": 1, "weights": "distance"}} \\
-20/80 & Adult (Census Income) & Logistic Regression & 0.8247 & 0.8100 & 0.8068 & \texttt{{"C": 0.1, "l1\_ratio": 1.0}} \\
-20/80 & Student Performance & Random Forest & 0.9944 & 0.7361 & 0.7241 & \texttt{{"max\_features": "log2", "min\_samples\_leaf": 2, "n\_estimators": 500}} \\
-20/80 & Student Performance & XGBoost (Boosted Trees) & 0.9250 & 0.7056 & 0.7075 & \texttt{{"learning\_rate": 0.01, "max\_depth": 2, "n\_estimators": 300, "subsample": 0.8}} \\
-20/80 & Student Performance & SVM (RBF Kernel) & 0.9222 & 0.7806 & 0.6909 & \texttt{{"C": 1.0, "gamma": "scale"}} \\
-20/80 & Student Performance & MLP (Neural Network) & 0.7778 & 0.7167 & 0.6674 & \texttt{{"alpha": 0.001, "hidden\_layer\_sizes": [64], "learning\_rate\_init": 0.001}} \\
-20/80 & Student Performance & K-Nearest Neighbors & 0.7278 & 0.7083 & 0.6618 & \texttt{{"n\_neighbors": 31, "p": 2, "weights": "uniform"}} \\
-20/80 & Student Performance & Logistic Regression & 0.8278 & 0.7472 & 0.7130 & \texttt{{"C": 0.1, "l1\_ratio": 0.0}} \\
-20/80 & Wine Quality & Random Forest & 0.9654 & 0.7660 & 0.7479 & \texttt{{"max\_features": "sqrt", "min\_samples\_leaf": 2, "n\_estimators": 500}} \\
-20/80 & Wine Quality & XGBoost (Boosted Trees) & 0.9419 & 0.7594 & 0.7433 & \texttt{{"learning\_rate": 0.01, "max\_depth": 6, "n\_estimators": 500, "subsample": 0.8}} \\
-20/80 & Wine Quality & SVM (RBF Kernel) & 0.8513 & 0.7524 & 0.7345 & \texttt{{"C": 10.0, "gamma": "scale"}} \\
-20/80 & Wine Quality & MLP (Neural Network) & 0.7996 & 0.7513 & 0.7441 & \texttt{{"alpha": 0.001, "hidden\_layer\_sizes": [128, 64, 32], "learning\_rate\_init": 0.001}} \\
-20/80 & Wine Quality & K-Nearest Neighbors & 1.0000 & 0.7534 & 0.7376 & \texttt{{"n\_neighbors": 15, "p": 1, "weights": "distance"}} \\
-20/80 & Wine Quality & Logistic Regression & 0.7303 & 0.7227 & 0.7242 & \texttt{{"C": 0.1, "l1\_ratio": 0.0}} \\
+20/80 & Adult & Random Forest & 0.9087 & 0.8140 & 0.8141$\pm$0.005 & 0.821 & 0.897 & 15.7 & \texttt{nf=sqrt, ml=2, T=100} \\
+20/80 & Adult & XGBoost & 0.8987 & 0.8233 & 0.8127$\pm$0.008 & 0.818 & 0.904 & 10.7 & \texttt{lr=0.1, d=4, T=100, sub=0.8} \\
+20/80 & Adult & SVM (RBF) & 0.8613 & 0.8100 & 0.8088$\pm$0.004 & 0.818 & 0.891 & 2.7 & \texttt{C=1.0, g=scale} \\
+20/80 & Adult & MLP & 0.8473 & 0.8077 & 0.8027$\pm$0.014 & 0.808 & 0.889 & 12.0 & \texttt{alpha=0.0001, hls=[64], lr=0.001} \\
+20/80 & Adult & KNN & 1.0000 & 0.7923 & 0.7841$\pm$0.007 & 0.795 & 0.872 & 2.0 & \texttt{k=15, p=1, w=d} \\
+20/80 & Adult & Logistic Reg. & 0.8247 & 0.8100 & 0.8068$\pm$0.008 & 0.812 & 0.893 & 1.2 & \texttt{C=0.1, l1=1.0} \\
+20/80 & Student & Random Forest & 0.9944 & 0.7361 & 0.7241$\pm$0.005 & 0.743 & 0.789 & 10.1 & \texttt{nf=log2, ml=2, T=500} \\
+20/80 & Student & XGBoost & 0.9250 & 0.7056 & 0.7075$\pm$0.022 & 0.728 & 0.775 & 4.9 & \texttt{lr=0.01, d=2, T=300, sub=0.8} \\
+20/80 & Student & SVM (RBF) & 0.9222 & 0.7806 & 0.6909$\pm$0.017 & 0.715 & 0.764 & 0.9 & \texttt{C=1.0, g=scale} \\
+20/80 & Student & MLP & 0.7778 & 0.7167 & 0.6674$\pm$0.033 & 0.672 & 0.736 & 2.9 & \texttt{alpha=0.001, hls=[64], lr=0.001} \\
+20/80 & Student & KNN & 0.7278 & 0.7083 & 0.6618$\pm$0.017 & 0.718 & 0.736 & 0.8 & \texttt{k=31, p=2, w=u} \\
+20/80 & Student & Logistic Reg. & 0.8278 & 0.7472 & 0.7130$\pm$0.016 & 0.730 & 0.786 & 0.5 & \texttt{C=0.1, l1=0.0} \\
+20/80 & Wine Quality & Random Forest & 0.9654 & 0.7660 & 0.7479$\pm$0.006 & 0.746 & 0.823 & 15.7 & \texttt{nf=sqrt, ml=2, T=500} \\
+20/80 & Wine Quality & XGBoost & 0.9419 & 0.7594 & 0.7433$\pm$0.008 & 0.742 & 0.816 & 9.4 & \texttt{lr=0.01, d=6, T=500, sub=0.8} \\
+20/80 & Wine Quality & SVM (RBF) & 0.8513 & 0.7524 & 0.7345$\pm$0.006 & 0.734 & 0.798 & 1.4 & \texttt{C=10.0, g=scale} \\
+20/80 & Wine Quality & MLP & 0.7996 & 0.7513 & 0.7441$\pm$0.007 & 0.744 & 0.813 & 9.5 & \texttt{alpha=0.001, hls=[128,64,32], lr=0.001} \\
+20/80 & Wine Quality & KNN & 1.0000 & 0.7534 & 0.7376$\pm$0.009 & 0.735 & 0.815 & 0.8 & \texttt{k=15, p=1, w=d} \\
+20/80 & Wine Quality & Logistic Reg. & 0.7303 & 0.7227 & 0.7242$\pm$0.001 & 0.720 & 0.794 & 0.3 & \texttt{C=0.1, l1=0.0} \\
 \midrule
-50/50 & Adult (Census Income) & Random Forest & 0.9248 & 0.8217 & 0.8184 & \texttt{{"max\_features": 0.3, "min\_samples\_leaf": 5, "n\_estimators": 300}} \\
-50/50 & Adult (Census Income) & XGBoost (Boosted Trees) & 0.8955 & 0.8297 & 0.8283 & \texttt{{"learning\_rate": 0.05, "max\_depth": 2, "n\_estimators": 300, "subsample": 0.8}} \\
-50/50 & Adult (Census Income) & SVM (RBF Kernel) & 0.8599 & 0.8121 & 0.8187 & \texttt{{"C": 1.0, "gamma": 0.1}} \\
-50/50 & Adult (Census Income) & MLP (Neural Network) & 0.8451 & 0.8129 & 0.8208 & \texttt{{"alpha": 0.01, "hidden\_layer\_sizes": [128, 64], "learning\_rate\_init": 0.001}} \\
-50/50 & Adult (Census Income) & K-Nearest Neighbors & 0.8183 & 0.7963 & 0.7932 & \texttt{{"n\_neighbors": 15, "p": 2, "weights": "uniform"}} \\
-50/50 & Adult (Census Income) & Logistic Regression & 0.8212 & 0.8127 & 0.8207 & \texttt{{"C": 0.1, "l1\_ratio": 0.0}} \\
-50/50 & Student Performance & Random Forest & 0.9524 & 0.7364 & 0.7464 & \texttt{{"max\_features": "log2", "min\_samples\_leaf": 2, "n\_estimators": 500}} \\
-50/50 & Student Performance & XGBoost (Boosted Trees) & 0.9402 & 0.7374 & 0.7121 & \texttt{{"learning\_rate": 0.05, "max\_depth": 2, "n\_estimators": 100, "subsample": 0.8}} \\
-50/50 & Student Performance & SVM (RBF Kernel) & 0.8140 & 0.7385 & 0.7320 & \texttt{{"C": 0.1, "gamma": "scale"}} \\
-50/50 & Student Performance & MLP (Neural Network) & 0.7752 & 0.7242 & 0.7375 & \texttt{{"alpha": 0.1, "hidden\_layer\_sizes": [128, 64, 32], "learning\_rate\_init": 0.0003}} \\
-50/50 & Student Performance & K-Nearest Neighbors & 0.7209 & 0.6964 & 0.6766 & \texttt{{"n\_neighbors": 31, "p": 2, "weights": "uniform"}} \\
-50/50 & Student Performance & Logistic Regression & 0.7841 & 0.7319 & 0.7353 & \texttt{{"C": 0.1, "l1\_ratio": 0.0}} \\
-50/50 & Wine Quality & Random Forest & 0.9952 & 0.7767 & 0.7893 & \texttt{{"max\_features": "sqrt", "min\_samples\_leaf": 1, "n\_estimators": 300}} \\
-50/50 & Wine Quality & XGBoost (Boosted Trees) & 0.9793 & 0.7785 & 0.7747 & \texttt{{"learning\_rate": 0.05, "max\_depth": 4, "n\_estimators": 500, "subsample": 0.8}} \\
-50/50 & Wine Quality & SVM (RBF Kernel) & 0.8602 & 0.7518 & 0.7581 & \texttt{{"C": 1.0, "gamma": 1.0}} \\
-50/50 & Wine Quality & MLP (Neural Network) & 0.7682 & 0.7581 & 0.7552 & \texttt{{"alpha": 0.1, "hidden\_layer\_sizes": [256, 128, 64], "learning\_rate\_init": 0.001}} \\
-50/50 & Wine Quality & K-Nearest Neighbors & 1.0000 & 0.7668 & 0.7820 & \texttt{{"n\_neighbors": 31, "p": 1, "weights": "distance"}} \\
-50/50 & Wine Quality & Logistic Regression & 0.7306 & 0.7286 & 0.7329 & \texttt{{"C": 0.1, "l1\_ratio": 0.0}} \\
+50/50 & Adult & Random Forest & 0.9248 & 0.8217 & 0.8184$\pm$0.007 & 0.826 & 0.901 & 27.6 & \texttt{nf=0.3, ml=5, T=300} \\
+50/50 & Adult & XGBoost & 0.8955 & 0.8297 & 0.8283$\pm$0.004 & 0.835 & 0.911 & 16.7 & \texttt{lr=0.05, d=2, T=300, sub=0.8} \\
+50/50 & Adult & SVM (RBF) & 0.8599 & 0.8121 & 0.8187$\pm$0.007 & 0.829 & 0.896 & 10.1 & \texttt{C=1.0, g=0.1} \\
+50/50 & Adult & MLP & 0.8451 & 0.8129 & 0.8208$\pm$0.006 & 0.829 & 0.903 & 22.8 & \texttt{alpha=0.01, hls=[128,64], lr=0.001} \\
+50/50 & Adult & KNN & 0.8183 & 0.7963 & 0.7932$\pm$0.007 & 0.806 & 0.874 & 4.8 & \texttt{k=15, p=2, w=u} \\
+50/50 & Adult & Logistic Reg. & 0.8212 & 0.8127 & 0.8207$\pm$0.008 & 0.828 & 0.902 & 2.7 & \texttt{C=0.1, l1=0.0} \\
+50/50 & Student & Random Forest & 0.9524 & 0.7364 & 0.7464$\pm$0.018 & 0.755 & 0.812 & 11.4 & \texttt{nf=log2, ml=2, T=500} \\
+50/50 & Student & XGBoost & 0.9402 & 0.7374 & 0.7121$\pm$0.013 & 0.719 & 0.787 & 5.9 & \texttt{lr=0.05, d=2, T=100, sub=0.8} \\
+50/50 & Student & SVM (RBF) & 0.8140 & 0.7385 & 0.7320$\pm$0.036 & 0.735 & 0.798 & 1.1 & \texttt{C=0.1, g=scale} \\
+50/50 & Student & MLP & 0.7752 & 0.7242 & 0.7375$\pm$0.007 & 0.754 & 0.794 & 5.3 & \texttt{alpha=0.1, hls=[128,64,32], lr=0.0003} \\
+50/50 & Student & KNN & 0.7209 & 0.6964 & 0.6766$\pm$0.018 & 0.733 & 0.771 & 0.9 & \texttt{k=31, p=2, w=u} \\
+50/50 & Student & Logistic Reg. & 0.7841 & 0.7319 & 0.7353$\pm$0.033 & 0.741 & 0.800 & 0.5 & \texttt{C=0.1, l1=0.0} \\
+50/50 & Wine Quality & Random Forest & 0.9952 & 0.7767 & 0.7893$\pm$0.009 & 0.786 & 0.865 & 28.5 & \texttt{nf=sqrt, ml=1, T=300} \\
+50/50 & Wine Quality & XGBoost & 0.9793 & 0.7785 & 0.7747$\pm$0.010 & 0.771 & 0.849 & 15.1 & \texttt{lr=0.05, d=4, T=500, sub=0.8} \\
+50/50 & Wine Quality & SVM (RBF) & 0.8602 & 0.7518 & 0.7581$\pm$0.009 & 0.753 & 0.826 & 6.0 & \texttt{C=1.0, g=1.0} \\
+50/50 & Wine Quality & MLP & 0.7682 & 0.7581 & 0.7552$\pm$0.005 & 0.753 & 0.821 & 21.9 & \texttt{alpha=0.1, hls=[256,128,64], lr=0.001} \\
+50/50 & Wine Quality & KNN & 1.0000 & 0.7668 & 0.7820$\pm$0.005 & 0.779 & 0.867 & 1.9 & \texttt{k=31, p=1, w=d} \\
+50/50 & Wine Quality & Logistic Reg. & 0.7306 & 0.7286 & 0.7329$\pm$0.007 & 0.729 & 0.801 & 0.3 & \texttt{C=0.1, l1=0.0} \\
 \midrule
-80/20 & Adult (Census Income) & Random Forest & 0.8931 & 0.8260 & 0.8217 & \texttt{{"max\_features": "sqrt", "min\_samples\_leaf": 2, "n\_estimators": 100}} \\
-80/20 & Adult (Census Income) & XGBoost (Boosted Trees) & 0.8777 & 0.8342 & 0.8333 & \texttt{{"learning\_rate": 0.05, "max\_depth": 6, "n\_estimators": 100, "subsample": 0.8}} \\
-80/20 & Adult (Census Income) & SVM (RBF Kernel) & 0.8510 & 0.8197 & 0.8087 & \texttt{{"C": 1.0, "gamma": "scale"}} \\
-80/20 & Adult (Census Income) & MLP (Neural Network) & 0.8505 & 0.8207 & 0.8150 & \texttt{{"alpha": 0.1, "hidden\_layer\_sizes": [128, 64], "learning\_rate\_init": 0.001}} \\
-80/20 & Adult (Census Income) & K-Nearest Neighbors & 1.0000 & 0.8016 & 0.7920 & \texttt{{"n\_neighbors": 15, "p": 2, "weights": "distance"}} \\
-80/20 & Adult (Census Income) & Logistic Regression & 0.8226 & 0.8168 & 0.8130 & \texttt{{"C": 0.1, "l1\_ratio": 0.0}} \\
-80/20 & Student Performance & Random Forest & 0.9217 & 0.7415 & 0.7080 & \texttt{{"max\_features": "sqrt", "min\_samples\_leaf": 2, "n\_estimators": 500}} \\
-80/20 & Student Performance & XGBoost (Boosted Trees) & 0.8198 & 0.7463 & 0.7080 & \texttt{{"learning\_rate": 0.01, "max\_depth": 2, "n\_estimators": 500, "subsample": 0.8}} \\
-80/20 & Student Performance & SVM (RBF Kernel) & 0.8503 & 0.7449 & 0.7218 & \texttt{{"C": 100.0, "gamma": 0.001}} \\
-80/20 & Student Performance & MLP (Neural Network) & 0.7685 & 0.7332 & 0.7273 & \texttt{{"alpha": 0.001, "hidden\_layer\_sizes": [256, 128, 64], "learning\_rate\_init": 0.001}} \\
-80/20 & Student Performance & K-Nearest Neighbors & 0.8323 & 0.7026 & 0.6501 & \texttt{{"n\_neighbors": 31, "p": 2, "weights": "distance"}} \\
-80/20 & Student Performance & Logistic Regression & 0.7672 & 0.7450 & 0.6970 & \texttt{{"C": 0.0001, "l1\_ratio": 0.0}} \\
-80/20 & Wine Quality & Random Forest & 0.9965 & 0.7987 & 0.7966 & \texttt{{"max\_features": "sqrt", "min\_samples\_leaf": 1, "n\_estimators": 300}} \\
-80/20 & Wine Quality & XGBoost (Boosted Trees) & 0.9817 & 0.7910 & 0.7876 & \texttt{{"learning\_rate": 0.05, "max\_depth": 8, "n\_estimators": 300, "subsample": 0.8}} \\
-80/20 & Wine Quality & SVM (RBF Kernel) & 0.9454 & 0.7701 & 0.7673 & \texttt{{"C": 1.0, "gamma": 1.0}} \\
-80/20 & Wine Quality & MLP (Neural Network) & 0.8395 & 0.7674 & 0.7600 & \texttt{{"alpha": 0.001, "hidden\_layer\_sizes": [128, 64], "learning\_rate\_init": 0.001}} \\
-80/20 & Wine Quality & K-Nearest Neighbors & 1.0000 & 0.7885 & 0.7966 & \texttt{{"n\_neighbors": 31, "p": 1, "weights": "distance"}} \\
-80/20 & Wine Quality & Logistic Regression & 0.7325 & 0.7317 & 0.7278 & \texttt{{"C": 0.1, "l1\_ratio": 1.0}} \\
+80/20 & Adult & Random Forest & 0.8931 & 0.8260 & 0.8217$\pm$0.007 & 0.827 & 0.903 & 40.4 & \texttt{nf=sqrt, ml=2, T=100} \\
+80/20 & Adult & XGBoost & 0.8777 & 0.8342 & 0.8333$\pm$0.011 & 0.838 & 0.916 & 22.2 & \texttt{lr=0.05, d=6, T=100, sub=0.8} \\
+80/20 & Adult & SVM (RBF) & 0.8510 & 0.8197 & 0.8087$\pm$0.012 & 0.818 & 0.898 & 25.9 & \texttt{C=1.0, g=scale} \\
+80/20 & Adult & MLP & 0.8505 & 0.8207 & 0.8150$\pm$0.003 & 0.821 & 0.900 & 35.5 & \texttt{alpha=0.1, hls=[128,64], lr=0.001} \\
+80/20 & Adult & KNN & 1.0000 & 0.8016 & 0.7920$\pm$0.005 & 0.805 & 0.879 & 10.0 & \texttt{k=15, p=2, w=d} \\
+80/20 & Adult & Logistic Reg. & 0.8226 & 0.8168 & 0.8130$\pm$0.013 & 0.819 & 0.897 & 4.9 & \texttt{C=0.1, l1=0.0} \\
+80/20 & Student & Random Forest & 0.9217 & 0.7415 & 0.7080$\pm$0.019 & 0.730 & 0.792 & 12.8 & \texttt{nf=sqrt, ml=2, T=500} \\
+80/20 & Student & XGBoost & 0.8198 & 0.7463 & 0.7080$\pm$0.013 & 0.729 & 0.780 & 6.8 & \texttt{lr=0.01, d=2, T=500, sub=0.8} \\
+80/20 & Student & SVM (RBF) & 0.8503 & 0.7449 & 0.7218$\pm$0.017 & 0.735 & 0.792 & 1.3 & \texttt{C=100.0, g=0.001} \\
+80/20 & Student & MLP & 0.7685 & 0.7332 & 0.7273$\pm$0.008 & 0.733 & 0.789 & 6.1 & \texttt{alpha=0.001, hls=[256,128,64], lr=0.001} \\
+80/20 & Student & KNN & 0.8323 & 0.7026 & 0.6501$\pm$0.027 & 0.701 & 0.734 & 1.0 & \texttt{k=31, p=2, w=d} \\
+80/20 & Student & Logistic Reg. & 0.7672 & 0.7450 & 0.6970$\pm$0.024 & 0.715 & 0.786 & 0.5 & \texttt{C=0.0001, l1=0.0} \\
+80/20 & Wine Quality & Random Forest & 0.9965 & 0.7987 & 0.7966$\pm$0.015 & 0.794 & 0.883 & 40.9 & \texttt{nf=sqrt, ml=1, T=300} \\
+80/20 & Wine Quality & XGBoost & 0.9817 & 0.7910 & 0.7876$\pm$0.016 & 0.783 & 0.867 & 19.9 & \texttt{lr=0.05, d=8, T=300, sub=0.8} \\
+80/20 & Wine Quality & SVM (RBF) & 0.9454 & 0.7701 & 0.7673$\pm$0.010 & 0.758 & 0.838 & 14.7 & \texttt{C=1.0, g=1.0} \\
+80/20 & Wine Quality & MLP & 0.8395 & 0.7674 & 0.7600$\pm$0.006 & 0.754 & 0.829 & 38.4 & \texttt{alpha=0.001, hls=[128,64], lr=0.001} \\
+80/20 & Wine Quality & KNN & 1.0000 & 0.7885 & 0.7966$\pm$0.015 & 0.794 & 0.884 & 3.5 & \texttt{k=31, p=1, w=d} \\
+80/20 & Wine Quality & Logistic Reg. & 0.7325 & 0.7317 & 0.7278$\pm$0.025 & 0.727 & 0.797 & 0.3 & \texttt{C=0.1, l1=1.0} \\
 \bottomrule
 \end{tabular}
-\end{table}

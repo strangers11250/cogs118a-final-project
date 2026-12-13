@@ -1,5 +1,5 @@
 # Balanced 50/50 UCI dataset configuration (max_samples=5000, equal 0s and 1s).
-# Used with: python -m src.run_experiments --datasets-config configs/datasets_balanced_5k.yaml --results-dir results/balanced_5k --balanced --max-samples 5000
+# Used with: python -m src.run_experiments --datasets-config configs/datasets_balanced_5k.yaml --results-dir results/v2_balanced --balanced --max-samples 5000
 
 adult:
   display_name: "Adult (Census Income)"
@@ -24,3 +24,11 @@ wine_quality:
   feature_types: "Real"
   target_column: "quality"
   positive_class: ">=6"
+
+spambase:
+  display_name: "Spambase"
+  uci_id: 94
+  n_features: 57
+  feature_types: "Real + Integer"
+  target_column: "Class"
+  positive_class: "1"

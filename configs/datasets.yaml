@@ -8,6 +8,7 @@ adult:
   target_column: "income"
   # Note: UCI Adult's income column is pre-bucketed into strings '<=50K' and '>50K'
   positive_class: ">50K"
+  max_samples: 5000
 
 student:
   display_name: "Student Performance"
@@ -24,3 +25,11 @@ wine_quality:
   feature_types: "Real"
   target_column: "quality"
   positive_class: ">=7"
+
+spambase:
+  display_name: "Spambase"
+  uci_id: 94
+  n_features: 57
+  feature_types: "Real + Integer"
+  target_column: "Class"
+  positive_class: "1"

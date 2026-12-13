@@ -1,0 +1,31 @@
+\begingroup
+\scriptsize
+\setlength{\tabcolsep}{3.4pt}
+\begin{tabular}{llcccccccc}
+\toprule
+Split & Classifier & \multicolumn{2}{c}{Adult} & \multicolumn{2}{c}{Student} & \multicolumn{2}{c}{Wine} & \multicolumn{2}{c}{Spambase} \\
+\cmidrule(lr){3-4} \cmidrule(lr){5-6} \cmidrule(lr){7-8} \cmidrule(lr){9-10}
+ & & Train & Test & Train & Test & Train & Test & Train & Test \\
+\midrule
+20/80 & Random Forest & 0.9600 & 0.8093 & 0.9944 & \textbf{0.7241} & 0.9362 & \textbf{0.7469} & 1.0000 & 0.9273 \\
+ & XGBoost & 0.9113 & \textbf{0.8102} & 0.9250 & 0.7075 & 0.8812 & 0.7377 & 0.9851 & \textbf{0.9304} \\
+ & SVM (RBF) & 0.8693 & 0.8037 & 0.9222 & 0.6909 & 0.8031 & 0.7282 & 0.9483 & 0.9060 \\
+ & Logistic Reg. & 0.8213 & 0.8079 & 0.8278 & 0.7130 & 0.7305 & 0.7294 & 0.9384 & 0.9092 \\
+ & KNN & 0.9313 & 0.7840 & 0.7278 & 0.6618 & 0.9223 & 0.7186 & 1.0000 & 0.8800 \\
+\midrule
+50/50 & Random Forest & 0.9131 & 0.8160 & 0.9524 & \textbf{0.7464} & 0.9666 & \textbf{0.7510} & 1.0000 & 0.9392 \\
+ & XGBoost & 0.8773 & \textbf{0.8305} & 0.9402 & 0.7121 & 0.8156 & 0.7500 & 0.9899 & \textbf{0.9412} \\
+ & SVM (RBF) & 0.8691 & 0.8116 & 0.8140 & 0.7320 & 0.8037 & 0.7469 & 0.9498 & 0.9214 \\
+ & Logistic Reg. & 0.8273 & 0.8181 & 0.7841 & 0.7353 & 0.7254 & 0.7435 & 0.9353 & 0.9164 \\
+ & KNN & 0.8728 & 0.8016 & 0.7209 & 0.6766 & 1.0000 & 0.7398 & 1.0000 & 0.9019 \\
+\midrule
+80/20 & Random Forest & 0.8877 & 0.8250 & 0.9217 & 0.7080 & 0.9615 & \textbf{0.7551} & 1.0000 & 0.9474 \\
+ & XGBoost & 0.8871 & \textbf{0.8347} & 0.8198 & 0.7080 & 0.8976 & 0.7501 & 0.9888 & \textbf{0.9504} \\
+ & SVM (RBF) & 0.8570 & 0.8233 & 0.8503 & \textbf{0.7218} & 0.7816 & 0.7501 & 0.9476 & 0.9271 \\
+ & Logistic Reg. & 0.8277 & 0.8213 & 0.7672 & 0.6970 & 0.7321 & 0.7388 & 0.9293 & 0.9246 \\
+ & KNN & 0.8818 & 0.8023 & 0.8323 & 0.6501 & 1.0000 & 0.7459 & 1.0000 & 0.9177 \\
+\midrule
+ & \textit{Majority Baseline} & \multicolumn{2}{c}{\textit{0.5000}} & \multicolumn{2}{c}{\textit{0.5000}} & \multicolumn{2}{c}{\textit{0.5000}} & \multicolumn{2}{c}{\textit{0.5000}} \\
+\bottomrule
+\end{tabular}
+\endgroup

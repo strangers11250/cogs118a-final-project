@@ -3,12 +3,12 @@ project_name: "COGS 118A Final Project - Empirical Supervised Learning Benchmark
 
 testing: false  # Set to true for a fast 3-fold / 2,500-row smoke test
 
-# Dataset & output preset (switch between natural full run and balanced 50/50 5k run here):
-#   Natural full run:  datasets_config: "configs/datasets.yaml",             results_dir: "results",             paper_figures_dir: "paper/figures",             balance_classes: false, max_samples: null
-#   Balanced 50/50 5k: datasets_config: "configs/datasets_balanced_5k.yaml", results_dir: "results/balanced_5k", paper_figures_dir: "paper/figures/balanced_5k", balance_classes: true,  max_samples: 5000
+# Dataset & output preset (switch between v2_natural and v2_balanced 50/50 5k runs here):
+#   v2_natural:  datasets_config: "configs/datasets.yaml",             results_dir: "results/v2_natural",  paper_figures_dir: "paper/figures/v2_natural",  balance_classes: false, max_samples: null
+#   v2_balanced: datasets_config: "configs/datasets_balanced_5k.yaml", results_dir: "results/v2_balanced", paper_figures_dir: "paper/figures/v2_balanced", balance_classes: true,  max_samples: 5000
 datasets_config: "configs/datasets.yaml"
-results_dir: "results"
-paper_figures_dir: "paper/figures"
+results_dir: "results/v2_natural"
+paper_figures_dir: "paper/figures/v2_natural"
 balance_classes: false
 max_samples: null
 
@@ -41,7 +41,6 @@ active_classifiers:
   - "random_forest"
   - "xgboost"
   - "svm_rbf"
-  - "mlp"
   - "knn"
   - "logistic_regression"
 
@@ -49,6 +48,7 @@ active_datasets:
   - "adult"
   - "student"
   - "wine_quality"
+  - "spambase"
 
 
 

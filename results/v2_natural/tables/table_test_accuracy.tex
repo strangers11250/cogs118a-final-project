@@ -1,0 +1,30 @@
+\begin{table}[htbp]
+\centering
+\caption{Mean test classification accuracy ($\pm$ SD across trials) across train/test partitions and UCI datasets. Best classifier per dataset and split is shown in \textbf{bold}.}
+\label{tab:test_accuracy}
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{llcccc}
+\toprule
+Split & Classifier & Adult & Student & Wine & Spambase \\
+\midrule
+20/80 & Random Forest & 0.8468 $\pm$ 0.0113 & \textbf{0.8494} $\pm$ 0.0022 & \textbf{0.8317} $\pm$ 0.0063 & \textbf{0.9335} $\pm$ 0.0008 \\
+ & XGBoost & \textbf{0.8509} $\pm$ 0.0071 & 0.8397 $\pm$ 0.0164 & 0.8250 $\pm$ 0.0001 & 0.9277 $\pm$ 0.0058 \\
+ & SVM (RBF) & 0.8477 $\pm$ 0.0060 & 0.8372 $\pm$ 0.0109 & 0.8259 $\pm$ 0.0036 & 0.9222 $\pm$ 0.0049 \\
+ & Logistic Reg. & 0.8439 $\pm$ 0.0079 & 0.8449 $\pm$ 0.0078 & 0.8268 $\pm$ 0.0018 & 0.9027 $\pm$ 0.0050 \\
+ & KNN & 0.8333 $\pm$ 0.0044 & 0.8359 $\pm$ 0.0080 & 0.8242 $\pm$ 0.0010 & 0.8827 $\pm$ 0.0070 \\
+\midrule
+50/50 & Random Forest & 0.8543 $\pm$ 0.0044 & \textbf{0.8451} $\pm$ 0.0094 & \textbf{0.8378} $\pm$ 0.0022 & \textbf{0.9400} $\pm$ 0.0035 \\
+ & XGBoost & \textbf{0.8613} $\pm$ 0.0064 & 0.8431 $\pm$ 0.0092 & 0.8338 $\pm$ 0.0085 & 0.9390 $\pm$ 0.0051 \\
+ & SVM (RBF) & 0.8525 $\pm$ 0.0101 & 0.8441 $\pm$ 0.0047 & 0.8303 $\pm$ 0.0011 & 0.9251 $\pm$ 0.0023 \\
+ & Logistic Reg. & 0.8535 $\pm$ 0.0104 & 0.8297 $\pm$ 0.0124 & 0.8237 $\pm$ 0.0054 & 0.9133 $\pm$ 0.0027 \\
+ & KNN & 0.8344 $\pm$ 0.0056 & 0.8359 $\pm$ 0.0077 & 0.8321 $\pm$ 0.0021 & 0.9072 $\pm$ 0.0027 \\
+\midrule
+80/20 & Random Forest & 0.8573 $\pm$ 0.0083 & 0.8308 $\pm$ 0.0468 & \textbf{0.8531} $\pm$ 0.0024 & \textbf{0.9509} $\pm$ 0.0030 \\
+ & XGBoost & \textbf{0.8660} $\pm$ 0.0056 & \textbf{0.8513} $\pm$ 0.0270 & 0.8481 $\pm$ 0.0044 & 0.9470 $\pm$ 0.0069 \\
+ & SVM (RBF) & 0.8487 $\pm$ 0.0146 & 0.8256 $\pm$ 0.0222 & 0.8396 $\pm$ 0.0038 & 0.9291 $\pm$ 0.0038 \\
+ & Logistic Reg. & 0.8450 $\pm$ 0.0098 & 0.8308 $\pm$ 0.0204 & 0.8296 $\pm$ 0.0109 & 0.9145 $\pm$ 0.0072 \\
+ & KNN & 0.8323 $\pm$ 0.0110 & 0.8231 $\pm$ 0.0277 & 0.8430 $\pm$ 0.0047 & 0.9220 $\pm$ 0.0054 \\
+\bottomrule
+\end{tabular}
+\end{table}

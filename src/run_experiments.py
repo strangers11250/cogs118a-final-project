@@ -68,6 +68,20 @@ def _clean_param_dict(params: dict[str, Any]) -> dict[str, Any]:
     return cleaned
 
 
+def _select_modal_params(grp: pd.DataFrame) -> tuple[str, str]:
+    """Return (modal_best_params, param_agreement), breaking ties by highest score_val."""
+    n_trials = len(grp)
+    counts = grp["best_params"].value_counts()
+    max_count = int(counts.iloc[0])
+    tied = counts[counts == max_count].index.tolist()
+    if len(tied) == 1:
+        return str(tied[0]), f"{max_count}/{n_trials}"
+    tied_rows = grp[grp["best_params"].isin(tied)].sort_values(
+        by=["score_val", "score_test"], ascending=[False, False], kind="mergesort"
+    )
+    return str(tied_rows["best_params"].iloc[0]), f"{max_count}/{n_trials}*"
+
+
 def build_summary_table(raw_df: pd.DataFrame) -> pd.DataFrame:
     """Aggregate raw trial metrics into mean/std across seeds and compute classifier rankings."""
     group_cols = [
@@ -78,30 +92,54 @@ def build_summary_table(raw_df: pd.DataFrame) -> pd.DataFrame:
         "classifier",
         "classifier_display",
     ]
-    agg_df = (
-        raw_df.groupby(group_cols, as_index=False, sort=False)
-        .agg(
-            n_trials=("seed", "count"),
-            train_acc_mean=("score_train", "mean"),
-            train_acc_std=("score_train", "std"),
-            val_acc_mean=("score_val", "mean"),
-            val_acc_std=("score_val", "std"),
-            test_acc_mean=("score_test", "mean"),
-            test_acc_std=("score_test", "std"),
-            test_f1_mean=("f1_test", "mean"),
-            test_f1_std=("f1_test", "std"),
-            test_roc_auc_mean=("roc_auc_test", "mean"),
-            test_roc_auc_std=("roc_auc_test", "std"),
-            elapsed_sec_mean=("elapsed_sec", "mean"),
-            modal_best_params=("best_params", lambda s: s.mode().iloc[0] if not s.mode().empty else s.iloc[0]),
-        )
-    )
+    agg_spec: dict[str, tuple[str, Any]] = {
+        "n_trials": ("seed", "count"),
+        "train_acc_mean": ("score_train", "mean"),
+        "train_acc_std": ("score_train", "std"),
+        "val_acc_mean": ("score_val", "mean"),
+        "val_acc_std": ("score_val", "std"),
+        "test_acc_mean": ("score_test", "mean"),
+        "test_acc_std": ("score_test", "std"),
+        "test_f1_mean": ("f1_test", "mean"),
+        "test_f1_std": ("f1_test", "std"),
+        "test_roc_auc_mean": ("roc_auc_test", "mean"),
+        "test_roc_auc_std": ("roc_auc_test", "std"),
+        "elapsed_sec_mean": ("elapsed_sec", "mean"),
+    }
+    if "fit_cv_sec" in raw_df.columns:
+        agg_spec["fit_cv_sec_mean"] = ("fit_cv_sec", "mean")
+    if "eval_sec" in raw_df.columns:
+        agg_spec["eval_sec_mean"] = ("eval_sec", "mean")
+    if "n_grid_configs" in raw_df.columns:
+        agg_spec["n_grid_configs"] = ("n_grid_configs", "first")
+    if "sec_per_config" in raw_df.columns:
+        agg_spec["sec_per_config"] = ("sec_per_config", "mean")
+    if "n_train_effective" in raw_df.columns:
+        agg_spec["n_train_effective"] = ("n_train_effective", lambda s: int(round(float(s.mean()))))
+    if "n_test_effective" in raw_df.columns:
+        agg_spec["n_test_effective"] = ("n_test_effective", lambda s: int(round(float(s.mean()))))
+    if "majority_baseline" in raw_df.columns:
+        agg_spec["majority_baseline"] = ("majority_baseline", "mean")
+
+    grouped = raw_df.groupby(group_cols, as_index=False, sort=False)
+    agg_df = grouped.agg(**agg_spec)
+
+    modal_params: list[str] = []
+    agreements: list[str] = []
+    for _, grp in raw_df.groupby(group_cols, sort=False):
+        mp, agr = _select_modal_params(grp)
+        modal_params.append(mp)
+        agreements.append(agr)
+    agg_df["modal_best_params"] = modal_params
+    agg_df["param_agreement"] = agreements
+
     std_cols = [c for c in agg_df.columns if c.endswith("_std")]
     agg_df[std_cols] = agg_df[std_cols].fillna(0.0)
 
-    # Rank classifiers within each (dataset, partition): 1.0 = highest mean test accuracy
-    agg_df["rank_test"] = agg_df.groupby(["dataset", "partition"])["test_acc_mean"].rank(
-        ascending=False, method="average"
+    # Rank classifiers within each (dataset, partition): 1.0 = highest mean test accuracy.
+    # Round to 12 decimals first so IEEE-754 ~1e-16 noise never breaks exact ties.
+    agg_df["rank_test"] = agg_df.groupby(["dataset", "partition"])["test_acc_mean"].transform(
+        lambda s: s.round(12).rank(ascending=False, method="average")
     )
     return agg_df
 
@@ -225,6 +263,8 @@ def main() -> None:
                     X = X.reset_index(drop=True)
 
                 preprocessor = build_preprocessor(X)
+                pos_rate = float(np.mean(y))
+                majority_baseline = float(max(pos_rate, 1.0 - pos_rate))
 
                 for train_partition in experiment_cfg["train_partitions"]:
                     part_label = _format_partition_label(train_partition)
@@ -245,7 +285,6 @@ def main() -> None:
 
                         clf_cfg = hyperparams_cfg[classifier_key]
                         clf_display = clf_cfg.get("display_name", classifier_key)
-                        t0 = time.perf_counter()
 
                         X_train_fit, y_train_fit = X_train, y_train
                         clf_max_samples = clf_cfg.get("max_samples")
@@ -258,8 +297,11 @@ def main() -> None:
                                 stratify=y_train,
                             )
 
+                        n_train_effective = int(len(X_train_fit))
+                        n_test_effective = int(len(X_test))
+
                         print(
-                            f"  [{dataset_key} | {part_label} | n_tr={len(X_train_fit)}] {classifier_key:19s} ...",
+                            f"  [{dataset_key} | {part_label} | n_tr={n_train_effective}] {classifier_key:19s} ...",
                             end=" ",
                             flush=True,
                         )
@@ -285,8 +327,11 @@ def main() -> None:
                             n_jobs=env.n_jobs,
                             pre_dispatch="2*n_jobs",
                         )
+                        t_fit0 = time.perf_counter()
                         search.fit(X_train_fit, y_train_fit)
+                        fit_cv_sec = time.perf_counter() - t_fit0
 
+                        t_eval0 = time.perf_counter()
                         best_est = search.best_estimator_
                         y_pred_train = best_est.predict(X_train_fit)
                         y_pred_test = best_est.predict(X_test)
@@ -303,12 +348,17 @@ def main() -> None:
                             if test_scores is not None and len(np.unique(y_test)) == 2
                             else float("nan")
                         )
+                        eval_sec = time.perf_counter() - t_eval0
+
+                        n_grid_configs = int(len(search.cv_results_["params"]))
+                        sec_per_config = float(fit_cv_sec / max(n_grid_configs, 1))
+                        elapsed = float(fit_cv_sec + eval_sec)
 
                         clean_best = _clean_param_dict(search.best_params_)
-                        elapsed = time.perf_counter() - t0
                         print(
                             f"train={score_train:.4f} val={score_val:.4f} "
-                            f"test={score_test:.4f} f1={f1_te:.4f} ({elapsed:.2f}s)"
+                            f"test={score_test:.4f} f1={f1_te:.4f} "
+                            f"(fit={fit_cv_sec:.2f}s, {sec_per_config:.3f}s/cfg)"
                         )
 
                         trial_rows.append(
@@ -321,6 +371,9 @@ def main() -> None:
                                 "partition_label": part_label,
                                 "classifier": classifier_key,
                                 "classifier_display": clf_display,
+                                "n_train_effective": n_train_effective,
+                                "n_test_effective": n_test_effective,
+                                "majority_baseline": majority_baseline,
                                 "score_train": score_train,
                                 "score_val": score_val,
                                 "score_test": score_test,
@@ -328,6 +381,10 @@ def main() -> None:
                                 "f1_test": f1_te,
                                 "roc_auc_test": roc_auc_te,
                                 "best_params": json.dumps(clean_best, sort_keys=True),
+                                "fit_cv_sec": fit_cv_sec,
+                                "eval_sec": eval_sec,
+                                "n_grid_configs": n_grid_configs,
+                                "sec_per_config": sec_per_config,
                                 "elapsed_sec": elapsed,
                                 "testing_mode": testing_mode,
                             }

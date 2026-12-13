@@ -2,11 +2,34 @@
 
 from __future__ import annotations
 
+import numpy as np
 import pandas as pd
 from sklearn.compose import ColumnTransformer
 from sklearn.impute import SimpleImputer
 from sklearn.pipeline import Pipeline
-from sklearn.preprocessing import OneHotEncoder, StandardScaler
+from sklearn.preprocessing import FunctionTransformer, OneHotEncoder, StandardScaler
+
+
+def _replace_question_marks(X: pd.DataFrame) -> pd.DataFrame:
+    """Defensively normalize any literal '?' tokens to np.nan inside the pipeline."""
+    if not isinstance(X, pd.DataFrame):
+        arr = np.asarray(X, dtype=object)
+        mask = np.vectorize(lambda v: isinstance(v, str) and v.strip() == "?")(arr)
+        if mask.any():
+            arr = arr.copy()
+            arr[mask] = np.nan
+        return arr
+    out = X.copy()
+    for col in out.columns:
+        s = out[col]
+        if isinstance(s.dtype, pd.CategoricalDtype):
+            s = s.astype("object")
+        mask = s.notna() & (s.astype(str).str.strip() == "?")
+        if mask.any():
+            s = s.copy()
+            s.loc[mask] = np.nan
+            out[col] = s
+    return out
 
 
 def build_preprocessor(X: pd.DataFrame) -> ColumnTransformer:
@@ -27,6 +50,7 @@ def build_preprocessor(X: pd.DataFrame) -> ColumnTransformer:
     if categorical_cols:
         cat_pipe = Pipeline(
             steps=[
+                ("normalize_missing", FunctionTransformer(_replace_question_marks, validate=False)),
                 ("imputer", SimpleImputer(strategy="most_frequent")),
                 ("onehot", OneHotEncoder(handle_unknown="ignore", sparse_output=False)),
             ]
